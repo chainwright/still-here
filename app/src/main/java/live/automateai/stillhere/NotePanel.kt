@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -82,18 +81,17 @@ private const val EDGE_DP = 8
 private fun lamp(lit: Float) =
     ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1f + 0.24f * lit, 1f + 0.06f * lit, 1f - 0.28f * lit, 1f) })
 
-/** A sheet of paper on a thread. The thread is the axis the note turns on. */
+/** The thread a sheet hangs on, and the axis it turns on. A panel of its own: the clear air around it must not cover the next note. */
+@Composable
+fun Thread() = Box(Modifier.size(8.dp, 96.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(1.5.dp, 96.dp).background(Color(0xFF7A6A55))) }
+
+/** A sheet of paper. Its panel is no larger than the paper: a panel hides what is behind it even where it is clear. */
 @Composable
 fun Sheet(lit: Float, dark: Float, modifier: Modifier = Modifier, paper: Int = R.drawable.paper_new, content: @Composable ColumnScope.() -> Unit) {
     val sheet = ImageBitmap.imageResource(paper)
-    Box(Modifier.size(380.dp, 360.dp)) {
-        Canvas(Modifier.fillMaxSize()) {
-            val x = size.width / 2
-            drawLine(Color(0xFF7A6A55), Offset(x, 0f), Offset(x, 98.dp.toPx()), strokeWidth = 3f)
-        }
+    Box {
         Box(
-            Modifier.align(Alignment.BottomCenter)
-                .size((360 + 2 * EDGE_DP).dp, (256 + 2 * EDGE_DP).dp)
+            Modifier.size((360 + 2 * EDGE_DP).dp, (256 + 2 * EDGE_DP).dp)
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawImage(sheet, dstSize = IntSize(size.width.toInt(), size.height.toInt()), colorFilter = lamp(lit), filterQuality = FilterQuality.High)

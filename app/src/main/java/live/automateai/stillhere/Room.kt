@@ -61,7 +61,8 @@ private val NOTE_IDS = SAMPLE_SPOTS.keys.toList() + OWN_IDS
 private const val AIR_Z = -2.45f
 private const val AIR_SCALE = 9f
 val AIR_PX = IntSize(1200, 1000)
-val NOTE_PX = IntSize(760, 720)
+val NOTE_PX = IntSize(752, 544)
+private val THREAD_PX = IntSize(16, 192)
 private val SHADE_PX = IntSize(920, 712)
 private const val NOTE_SCALE = 2.4f
 
@@ -71,8 +72,8 @@ private const val NOTE_SCALE = 2.4f
  */
 const val M_PER_PX = 0.00041f
 
-/** The middle of the card is lower than the middle of its panel: the thread takes the top. */
-private const val CARD_BELOW_CENTRE_PX = 88f
+/** From the middle of the card to the middle of its thread. */
+private const val THREAD_ABOVE_PX = 350f
 
 /** The body of one note in the room: its entity and how far it has turned on its thread. */
 class Body(val id: String) {
@@ -82,6 +83,7 @@ class Body(val id: String) {
 
     /** The shadow behind the sheet. It narrows as the paper turns. */
     var shade: Entity? = null
+    var thread: Entity? = null
 
     /** Nobody hangs paper dead level. */
     private val roll = when (id) { Sample.WINDOW -> 1.6f; Sample.BED -> -1.1f; Sample.SHELF -> 0.7f; "draft" -> 0f; else -> if (id.hashCode() % 2 == 0) 0.9f else -1.3f }
@@ -94,15 +96,21 @@ class Body(val id: String) {
         val e = entity ?: return
         e.enable(s != null)
         shade?.enable(s != null)
+        thread?.enable(s != null)
         if (s == null) return
         // A note hung farther away is made larger, so it reads the same from where the person stands.
         val scale = NOTE_SCALE * Placing.distance(s) / 2.4f
         // The paper really turns in the room. Past edge-on the other side is drawn, so its writing is never mirrored.
         val t = if (backShows) turn.value - 180f else turn.value
         e.components[TransformComponent::class.java]?.apply {
-            setPosition(Vector3(s.x, s.y + CARD_BELOW_CENTRE_PX * M_PER_PX * scale, s.z))
+            setPosition(Vector3(s.x, s.y, s.z))
             setScaleVector(Vector3(scale, scale, scale))
             setEulerAngles(EulerAngles(0f, EulerAngles.degreeToRadian(Placing.yaw(s) + t + sway), EulerAngles.degreeToRadian(roll)))
+        }
+        thread?.components?.get(TransformComponent::class.java)?.apply {
+            setPosition(Vector3(s.x, s.y + THREAD_ABOVE_PX * M_PER_PX * scale, s.z))
+            setScaleVector(Vector3(scale, scale, scale))
+            setEulerAngles(EulerAngles(0f, EulerAngles.degreeToRadian(Placing.yaw(s)), 0f))
         }
         shade?.components?.get(TransformComponent::class.java)?.apply {
             // light comes from the window on the left and from above: the shadow falls right and down
@@ -217,9 +225,11 @@ fun Room(keeper: Keeper) {
             for (id in NOTE_IDS) {
                 panel("glow_$id", at(0f, 0f, 2.7f), 2.6f)?.let { glows[id] = it }
                 bodies.getValue(id).shade = panel("shade_$id", at(0f, 0f, 2.45f), NOTE_SCALE)
+                bodies.getValue(id).thread = panel("thread_$id", at(0f, 0f, 2.4f), NOTE_SCALE)
                 bodies.getValue(id).entity = panel(id, at(0f, 0f, 2.4f), NOTE_SCALE)
             }
             draftBody.shade = panel("shade_draft", at(0f, 0f, 2.45f), NOTE_SCALE)
+            draftBody.thread = panel("thread_draft", at(0f, 0f, 2.4f), NOTE_SCALE)
             draftBody.entity = panel("draft", at(0f, 0f, 2.4f), NOTE_SCALE)
             Log.i(TAG, "room is ready")
             root = world
@@ -236,9 +246,11 @@ fun Room(keeper: Keeper) {
             for (id in NOTE_IDS) {
                 AttachmentPanel("glow_$id", IntSize(1000, 800), CENTER) { Glow(keeper.home.evening && keeper.home[id]?.mark == Mark.BLANK) }
                 AttachmentPanel("shade_$id", SHADE_PX, CENTER) { Shade(keeper.home.evening) }
+                AttachmentPanel("thread_$id", THREAD_PX, CENTER) { Thread() }
                 AttachmentPanel(id, NOTE_PX, CENTER) { NotePanel(keeper, bodies.getValue(id), now) }
             }
             AttachmentPanel("shade_draft", SHADE_PX, CENTER) { Shade(keeper.home.evening) }
+            AttachmentPanel("thread_draft", THREAD_PX, CENTER) { Thread() }
             AttachmentPanel("draft", NOTE_PX, CENTER) { DraftPanel(keeper, now) }
         },
     )
