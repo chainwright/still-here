@@ -26,6 +26,9 @@ class Keeper(context: Context) {
     /** A blank note held up to a place, before anything is written on it. Not kept: an empty note means nothing. */
     var draft: Spot? by mutableStateOf(null)
 
+    /** The draft has been hung: it stays one step behind until the note itself has been drawn. */
+    var leaving by mutableStateOf(false)
+
     /** How many of the living sample notes are lit. On the first evening they come on one by one, after the dark. */
     var lights by mutableStateOf(0)
 

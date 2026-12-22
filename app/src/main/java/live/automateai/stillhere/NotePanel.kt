@@ -147,7 +147,8 @@ fun Keeper.shines(note: Note) =
 
 /** The truck's amber lamp on the curtain, while it passes. */
 @Composable
-fun Beacon(passing: Boolean) {
+fun Beacon(passing: Boolean, evening: Boolean) {
+    val day by animateFloatAsState(if (evening) 0f else 1f, tween(900), label = "day")
     if (!passing) return
     val t = remember { Animatable(0f) }
     LaunchedEffect(Unit) { t.animateTo(1f, tween(Truck.PASS_MS, easing = androidx.compose.animation.core.LinearEasing)) }
@@ -155,9 +156,9 @@ fun Beacon(passing: Boolean) {
     Box(
         Modifier.size(400.dp, 500.dp)
             .graphicsLayer {
-                val near = kotlin.math.sin(Math.PI * t.value).toFloat()
+                val near = (1f - kotlin.math.abs(t.value - Truck.NEAREST) / 0.24f).coerceAtLeast(0f)
                 val blink = kotlin.math.max(0f, kotlin.math.sin(2 * Math.PI * t.value * Truck.PASS_MS / 1100).toFloat())
-                alpha = near * near * blink * 0.8f
+                alpha = near * blink * 0.85f * day
             }
             .background(brush)
     )
@@ -190,11 +191,14 @@ class Rubbing {
 fun NotePanel(keeper: Keeper, body: Body, now: ZonedDateTime) {
     val note = keeper.home[body.id] ?: return
     val evening = keeper.home.evening
-    val on = evening && keeper.shines(note)
+    // a lamp warms up, also under a note that has just been hung
+    var drawn by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { drawn = true }
+    val on = evening && drawn && keeper.shines(note)
     val lit by animateFloatAsState(if (on) 1f else 0f, tween(1_300), label = "lit")
     // while the new note shows its back, the others step away
     val away = keeper.fresh != null && keeper.fresh != note.id
-    val dark by animateFloatAsState(if (evening && !on) 0.42f else if (away) 0.3f else 0f, tween(if (on || away) 900 else 2_600), label = "dark")
+    val dark by animateFloatAsState(if (evening && drawn && !on) 0.42f else if (away) 0.3f else 0f, tween(if (on || away) 900 else 2_600), label = "dark")
     val rubbing = remember(note.id) { Rubbing() }
     Sheet(lit, dark, Modifier.pointerInput(note.id) { hands(keeper, note.id, rubbing) }, sheetOf(note)) {
         if (body.backShows) Back(keeper, note, rubbing) else Front(note, lit, now)

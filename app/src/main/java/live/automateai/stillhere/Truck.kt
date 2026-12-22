@@ -8,6 +8,7 @@ import com.pico.spatial.core.ecs.ObjectAudioComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.resource.AudioResource
 import java.io.File
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -28,7 +29,7 @@ class Truck(private val context: Context) {
             val start = System.nanoTime()
             do {
                 val k = ((System.nanoTime() - start) / 1e9f / PASS_S).coerceAtMost(1f)
-                entity.components[TransformComponent::class.java]?.setPosition(at(-70f + 75f * k, -6f, 9f))
+                entity.components[TransformComponent::class.java]?.setPosition(at(-70f + 65f * k, -6f, 7f + 34f * abs(k - NEAREST)))
                 delay(100)
             } while (k < 1f)
             playing?.stop()
@@ -52,7 +53,10 @@ class Truck(private val context: Context) {
     }
 
     companion object {
-        const val PASS_MS = 50_000
+        const val PASS_MS = 26_000
+
+        /** When it is under the window: the eighth second, where the recording is loudest. */
+        const val NEAREST = 0.31f
         private const val PASS_S = PASS_MS / 1000f
     }
 }

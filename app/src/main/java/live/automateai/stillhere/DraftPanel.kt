@@ -71,11 +71,18 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
         writing = clicked
     }
     fun hang() {
-        if (text.isBlank()) return
+        if (text.isBlank() || keeper.leaving) return
         val first = keeper.home.own.isEmpty()
         keeper.change { Rules.hang(it, text, rhythm, spot) }
         if (first) keeper.fresh = keeper.home.own.singleOrNull()?.id
-        keeper.draft = null
+        keeper.leaving = true
+    }
+    LaunchedEffect(keeper.leaving) {
+        if (keeper.leaving) {
+            delay(260)
+            keeper.draft = null
+            keeper.leaving = false
+        }
     }
     Sheet(lit = 0f, dark = 0f) {
         BasicTextField(

@@ -62,6 +62,8 @@ private const val AIR_Z = -3f
 private const val AIR_SCALE = 11f
 private const val GLOW_AT = 3.35f
 
+private const val NOT_YET = "Not yet."
+
 /** How far from the person a note of their own hangs. */
 private const val OWN_Z = -2.4f
 val AIR_PX = IntSize(1200, 1000)
@@ -158,6 +160,7 @@ fun Room(keeper: Keeper) {
             truck.entity.stopAllAudio()
             keeper.roomOpen = false
             keeper.draft = null
+            keeper.leaving = false
         }
     }
     LaunchedEffect(Unit) {
@@ -205,10 +208,14 @@ fun Room(keeper: Keeper) {
         delay(5_200)
         keeper.change { h -> if (h[id]?.turned == true) Rules.turn(h, id) else h }
         delay(900)
-        keeper.wall = "Not yet."
-        keeper.fresh = null
-        delay(4_500)
-        keeper.wall = null
+        keeper.wall = NOT_YET
+        keeper.fresh = null // ends this effect, so the words are taken off the wall by the next one
+    }
+    LaunchedEffect(keeper.wall) {
+        if (keeper.wall == NOT_YET) {
+            delay(4_500)
+            keeper.wall = null
+        }
     }
     // The last back is read first; only then does the room change.
     LaunchedEffect(Rules.dayIsOver(home)) {
@@ -241,10 +248,11 @@ fun Room(keeper: Keeper) {
     }
     LaunchedEffect(root) { root?.let { anchor.settle(it) } }
     val draftBody = remember { Body("draft") }
-    LaunchedEffect(ready, keeper.draft) {
+    LaunchedEffect(ready, keeper.draft, keeper.leaving) {
         if (!ready) return@LaunchedEffect
-        if (keeper.draft != null) delay(160) // the panel still holds the picture of the last draft
-        draftBody.hang(keeper.draft)
+        val s = keeper.draft
+        if (s != null && !keeper.leaving) delay(160) // the panel still holds the picture of the last draft
+        draftBody.hang(if (keeper.leaving) s?.towards(s.z * 1.015f) else s)
     }
     val glows = remember { HashMap<String, Entity>() }
     LaunchedEffect(ready, home, keeper.lights) {
@@ -295,7 +303,7 @@ fun Room(keeper: Keeper) {
         attachments = {
             AttachmentPanel("dusk", IntSize(1600, 1000), CENTER) { Dusk(keeper.home.evening) }
             AttachmentPanel("words", IntSize(1440, 420), CENTER) { WallWords(keeper) }
-            AttachmentPanel("beacon", IntSize(800, 1000), CENTER) { Beacon(passing) }
+            AttachmentPanel("beacon", IntSize(800, 1000), CENTER) { Beacon(passing, keeper.home.evening) }
             AttachmentPanel("air", AIR_PX, CENTER) {
                 Air { p ->
                     val clicked = Placing.onPanel(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, Placing.EYE, AIR_Z).towards(OWN_Z)
