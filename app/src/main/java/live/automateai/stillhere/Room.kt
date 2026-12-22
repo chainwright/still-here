@@ -181,18 +181,6 @@ fun Room(keeper: Keeper) {
         }
     }
     LaunchedEffect(root) { root?.let { anchor.settle(it) } }
-    LaunchedEffect(Unit) { // PROBE
-        try {
-            com.pico.spatial.sense.plane.PlaneTrackingManager.start()
-            delay(4000)
-            val all = com.pico.spatial.sense.plane.PlaneTrackingManager.loadAllAnchors()
-            Log.i(TAG, "PROBE planes ${all.size} state=${com.pico.spatial.sense.plane.PlaneTrackingManager.state}")
-            all.forEach { Log.i(TAG, "PROBE ${it.semantics} ${it.planeOrientation} ${it.transform.position} ${it.transform.rotation} ${it.boundingBoxSize}") }
-            com.pico.spatial.sense.mesh.MeshTrackingManager.start()
-            delay(3000)
-            Log.i(TAG, "PROBE mesh ${com.pico.spatial.sense.mesh.MeshTrackingManager.loadAllAnchors().size}")
-        } catch (e: Throwable) { Log.e(TAG, "PROBE", e) }
-    }
     val draftBody = remember { Body("draft") }
     LaunchedEffect(ready, keeper.draft) { if (ready) draftBody.hang(keeper.draft) }
     val glows = remember { HashMap<String, Entity>() }

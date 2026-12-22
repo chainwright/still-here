@@ -228,7 +228,10 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
 private fun BoxScope.Handwriting(written: String, pencil: Boolean, rubbing: Rubbing) {
     val finger = with(LocalDensity.current) { RUB_RADIUS_DP.dp.toPx() * 2 }
     // On ink the eraser only polishes the paper: pale tracks under a word that does not change.
-    if (!pencil) Canvas(Modifier.matchParentSize()) { rubbed(rubbing, finger, Color(0x8CFFF9EC), BlendMode.SrcOver) }
+    if (!pencil) Canvas(Modifier.matchParentSize()) { 
+        // soft at the sides, and only ever on the paper
+        for (w in listOf(1.5f, 1.1f, 0.7f)) rubbed(rubbing, finger * w, Color(0x1FFFF9EC), BlendMode.SrcAtop)
+    }
     Text(
         written,
         fontSize = 58.sp,
