@@ -26,8 +26,17 @@ class Keeper(context: Context) {
     /** A blank note held up to a place, before anything is written on it. Not kept: an empty note means nothing. */
     var draft: Spot? by mutableStateOf(null)
 
-    /** The two lines on the wall are said once, on the first evening. */
-    var toldTonight = false
+    /** How many of the living sample notes are lit. On the first evening they come on one by one, after the dark. */
+    var lights by mutableStateOf(0)
+
+    /** The person's first own note, while it shows them its back. */
+    var fresh: String? by mutableStateOf(null)
+
+    /** A line the room says now, whatever else it would say. */
+    var wall: String? by mutableStateOf(null)
+
+    /** The truck has been by today. */
+    var truckCame by mutableStateOf(false)
 
     @Volatile var roomOpen = false
 
@@ -39,6 +48,8 @@ class Keeper(context: Context) {
             file.copyTo(File(file.parentFile, "home_unreadable.txt"), overwrite = true)
         }
         if (kept != null) home = kept
+        if (home.evening) lights = 2
+        truckCame = home[Sample.WINDOW]?.read == true
         Log.i(TAG, "home: kept=${kept != null} evening=${home.evening} own=${home.own.map { it.title }}")
         if (kept == null) write(home)
     }

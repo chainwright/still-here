@@ -3,8 +3,8 @@
 Three paper notes hang in a room, each where something happens. The front says what and how often. The back is for the
 last time it happened: in ink, in pencil, or still blank.
 
-Ink does not come off. Pencil does. In the evening the notes that are still alive light up and say when their next time
-is, and you hang one of your own.
+Ink does not come off. Pencil does. In the evening every note goes dark, and then the ones that are still alive light up,
+one at a time. You hang one of your own, and it turns over by itself: there is already a line for the last time.
 
 A native app for PICO OS 6, written in Kotlin with the PICO Spatial SDK 6.3.4. It asks for no permissions and uses no
 network. Everything you write stays in the app's own folder.
@@ -15,12 +15,14 @@ network. Everything you write stays in the app's own folder.
 2. `adb install app-app-release.apk`, then open **Still Here** from the launcher.
 3. Click a note to turn it over. The very first click may only wake the emulator window.
 4. Turn the window note and try to rub the date out: hold the button and scrub. It is ink.
+   Then wait a moment and listen to the window.
 5. Turn the bed note and scrub its date. It is pencil. Or press and hold for two seconds, and it becomes ink for good.
-6. Turn the third note. The room goes to evening.
-7. Click any empty place in the room. Click the line on the new note, type a sentence, for example `Sunday pancakes with Dad`, and click
-   **Hang it**. The day is read from your words; circle another one if it is wrong. Your computer's keyboard works, and so
-   does the small keyboard button that appears beside the line.
-8. Leave the app and open it again. Your note is where you put it.
+6. Turn the third note and read its back. The room goes to evening.
+7. When the room asks, click any empty place. Click the line on the new note, type a sentence, for example
+   `Sunday pancakes with Dad`, and click **Hang it**. The day is read from your words; if they name none, circle one. Your
+   computer's keyboard works, and so does the small keyboard button that appears beside the line.
+8. Take your hand off the mouse and watch your note.
+9. Leave the app and open it again. Your note is where you put it. Turn it over to take it down.
 
 To begin again from the first morning: `adb shell pm clear live.automateai.stillhere`.
 

@@ -2,7 +2,7 @@ package live.automateai.stillhere
 
 import android.util.Log
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +26,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
 import kotlinx.coroutines.delay
-import live.automateai.stillhere.core.Mark
+import kotlinx.coroutines.launch
 import live.automateai.stillhere.core.Placing
 import live.automateai.stillhere.core.Rules
 import live.automateai.stillhere.core.Sample
@@ -49,21 +49,32 @@ private fun spot(v: Vector3) = Spot(v.x, v.y, v.z)
 /** The sample home is laid out for the emulator's bedroom: window on the left, bed ahead, shelves on the right. */
 private val SAMPLE_SPOTS =
     mapOf(
-        Sample.WINDOW to spot(at(-26f, 0f, 2.4f)),
-        Sample.BED to spot(at(0f, -15f, 2.4f)),
-        Sample.SHELF to spot(at(24f, 2f, 2.4f)),
+        Sample.WINDOW to spot(at(-23.5f, 0f, 2.25f)),
+        Sample.BED to spot(at(0f, -12f, 2.9f)),
+        Sample.SHELF to spot(at(25f, 1f, 2.5f)),
     )
 
 private val OWN_IDS = (0 until Rules.MAX_OWN).map { "own$it" }
 private val NOTE_IDS = SAMPLE_SPOTS.keys.toList() + OWN_IDS
 
-// Depths, nearest first: notes 2.4 m, the clickable air just behind them, the glow, the words on the wall, the dusk.
-private const val AIR_Z = -2.45f
-private const val AIR_SCALE = 9f
+// Depths, nearest first: notes 2.3 to 2.9 m, the words, the clickable air behind every note, the glow, the dusk.
+private const val AIR_Z = -3f
+private const val AIR_SCALE = 11f
+private const val GLOW_AT = 3.35f
+
+/** How far from the person a note of their own hangs. */
+private const val OWN_Z = -2.4f
 val AIR_PX = IntSize(1200, 1000)
 val NOTE_PX = IntSize(752, 544)
 private val THREAD_PX = IntSize(16, 192)
 private val SHADE_PX = IntSize(920, 712)
+
+/** Half a card in the room, with a little air round it. */
+private const val HALF_W = 0.38f
+private const val HALF_H = 0.28f
+
+/** Where the room speaks: no note goes over the words. */
+private val WORDS = Placing.Taken(0f, 0.344f, 0.3f, 0.075f)
 private const val NOTE_SCALE = 2.4f
 
 /**
@@ -92,32 +103,37 @@ class Body(val id: String) {
     val backShows: Boolean
         get() = turn.value > 90f
 
+    /** The bed note leans back against the pillow. */
+    private val lean = if (id == Sample.BED) -14f else 0f
+
     fun hang(s: Spot?) {
         val e = entity ?: return
         e.enable(s != null)
         shade?.enable(s != null)
         thread?.enable(s != null)
         if (s == null) return
-        // A note hung farther away is made larger, so it reads the same from where the person stands.
-        val scale = NOTE_SCALE * Placing.distance(s) / 2.4f
+        val scale = NOTE_SCALE
         // The paper really turns in the room. Past edge-on the other side is drawn, so its writing is never mirrored.
         val t = if (backShows) turn.value - 180f else turn.value
         e.components[TransformComponent::class.java]?.apply {
             setPosition(Vector3(s.x, s.y, s.z))
             setScaleVector(Vector3(scale, scale, scale))
-            setEulerAngles(EulerAngles(0f, EulerAngles.degreeToRadian(Placing.yaw(s) + t + sway), EulerAngles.degreeToRadian(roll)))
+            setEulerAngles(EulerAngles(lean, Placing.yaw(s) + t + sway, roll))
         }
         thread?.components?.get(TransformComponent::class.java)?.apply {
             setPosition(Vector3(s.x, s.y + THREAD_ABOVE_PX * M_PER_PX * scale, s.z))
             setScaleVector(Vector3(scale, scale, scale))
-            setEulerAngles(EulerAngles(0f, EulerAngles.degreeToRadian(Placing.yaw(s)), 0f))
+            setEulerAngles(EulerAngles(0f, Placing.yaw(s), 0f))
         }
         shade?.components?.get(TransformComponent::class.java)?.apply {
             // light comes from the window on the left and from above: the shadow falls right and down
-            val k = 1.02f
+            // A turning sheet swings half its width backwards, and one panel cuts another where they cross. So the
+            // shadow steps back along the line of sight, and grows by as much: to the eye it stays where it was.
+            val swing = abs(sin(Math.toRadians((t + sway).toDouble()))).toFloat()
+            val k = 1.02f + (HALF_W + 0.04f) * swing / Placing.distance(s)
             setPosition(Vector3(s.x * k + 0.018f, Placing.EYE + (s.y - Placing.EYE) * k - 0.022f, s.z * k))
             setScaleVector(Vector3(scale * k * abs(cos(Math.toRadians((t + sway).toDouble()))).toFloat().coerceAtLeast(0.06f), scale * k, scale))
-            setEulerAngles(EulerAngles(0f, EulerAngles.degreeToRadian(Placing.yaw(s)), EulerAngles.degreeToRadian(roll)))
+            setEulerAngles(EulerAngles(lean, Placing.yaw(s), roll))
         }
     }
 }
@@ -150,14 +166,49 @@ fun Room(keeper: Keeper) {
             delay(5_000)
         }
     }
-    // The truck comes by once, when the window note is first turned.
+    // The truck still comes: after the hand has learned that the ink stays, or in its own time.
     val windowRead = home[Sample.WINDOW]?.read == true
-    val readBefore = remember { windowRead }
-    LaunchedEffect(windowRead) {
-        if (windowRead && !readBefore) {
-            delay(1_400)
-            truck.pass()
+    val rubbed = home[Sample.WINDOW]?.rubbedInVain == true
+    var passing by remember { mutableStateOf(false) }
+    LaunchedEffect(windowRead, rubbed) {
+        if (windowRead && !keeper.truckCame && !passing) {
+            delay(if (rubbed) 1_600 else 10_000)
+            passing = true
         }
+    }
+    LaunchedEffect(passing) {
+        if (passing) {
+            launch { delay(4_000); keeper.truckCame = true }
+            truck.pass()
+            passing = false
+        }
+    }
+    // First the dark, with every note out. Then one line. Only then the lamps of what is still alive, one at a time.
+    LaunchedEffect(home.evening) {
+        if (home.evening && keeper.lights < 2) {
+            delay(2_800)
+            val over = home.samples.count { !it.alive }
+            keeper.wall = if (over > 1) "Two of these have already\nhappened for the last time." else "One of these has already\nhappened for the last time."
+            delay(3_800)
+            keeper.lights = 1
+            delay(1_700)
+            keeper.lights = 2
+            delay(1_900)
+            keeper.wall = null
+        }
+    }
+    // The person's own note turns over by itself: there is already a line for the last time.
+    LaunchedEffect(keeper.fresh) {
+        val id = keeper.fresh ?: return@LaunchedEffect
+        delay(2_200)
+        keeper.change { h -> if (h[id]?.turned == false) Rules.turn(h, id) else h }
+        delay(5_200)
+        keeper.change { h -> if (h[id]?.turned == true) Rules.turn(h, id) else h }
+        delay(900)
+        keeper.wall = "Not yet."
+        keeper.fresh = null
+        delay(4_500)
+        keeper.wall = null
     }
     // The last back is read first; only then does the room change.
     LaunchedEffect(Rules.dayIsOver(home)) {
@@ -172,7 +223,7 @@ fun Room(keeper: Keeper) {
         val turned = note?.turned == true
         LaunchedEffect(turned) {
             val goal = if (turned) 180f else 0f
-            if (ready) body.turn.animateTo(goal, tween(1_200)) else body.turn.snapTo(goal)
+            if (ready) body.turn.animateTo(goal, spring(dampingRatio = 0.62f, stiffness = 42f, visibilityThreshold = 0.1f)) else body.turn.snapTo(goal)
         }
         LaunchedEffect(ready, spot) { if (ready) snapshotFlow { body.turn.value + body.sway }.collect { body.hang(spot) } }
     }
@@ -190,18 +241,23 @@ fun Room(keeper: Keeper) {
     }
     LaunchedEffect(root) { root?.let { anchor.settle(it) } }
     val draftBody = remember { Body("draft") }
-    LaunchedEffect(ready, keeper.draft) { if (ready) draftBody.hang(keeper.draft) }
+    LaunchedEffect(ready, keeper.draft) {
+        if (!ready) return@LaunchedEffect
+        if (keeper.draft != null) delay(160) // the panel still holds the picture of the last draft
+        draftBody.hang(keeper.draft)
+    }
     val glows = remember { HashMap<String, Entity>() }
-    LaunchedEffect(ready, home) {
+    LaunchedEffect(ready, home, keeper.lights) {
         if (ready) for ((id, e) in glows) {
             val n = home[id]
             val s = n?.spot ?: SAMPLE_SPOTS[id]
-            e.enable(home.evening && n?.alive == true && s != null)
+            e.enable(home.evening && n != null && keeper.shines(n) && s != null)
             if (s != null) placeBehind(e, s)
         }
     }
     var air by remember { mutableStateOf<Entity?>(null) }
-    LaunchedEffect(ready, Rules.canHang(home)) { if (ready) air?.enable(Rules.canHang(home)) }
+    val open = Rules.canHang(home) && keeper.lights >= 2 && keeper.fresh == null
+    LaunchedEffect(ready, open) { if (ready) air?.enable(open) }
 
     SpatialView(
         initial = { content, attachments ->
@@ -221,6 +277,7 @@ fun Room(keeper: Keeper) {
                 }
             panel("dusk", at(0f, 0f, 4.2f), 32f)
             panel("words", at(0f, 19f, 2.9f), 2.8f)
+            panel("beacon", at(-31f, 3f, 3.2f), 3.4f)
             air = panel("air", Vector3(0f, Placing.EYE, AIR_Z), AIR_SCALE)
             for (id in NOTE_IDS) {
                 panel("glow_$id", at(0f, 0f, 2.7f), 2.6f)?.let { glows[id] = it }
@@ -238,13 +295,16 @@ fun Room(keeper: Keeper) {
         attachments = {
             AttachmentPanel("dusk", IntSize(1600, 1000), CENTER) { Dusk(keeper.home.evening) }
             AttachmentPanel("words", IntSize(1440, 420), CENTER) { WallWords(keeper) }
+            AttachmentPanel("beacon", IntSize(800, 1000), CENTER) { Beacon(passing) }
             AttachmentPanel("air", AIR_PX, CENTER) {
                 Air { p ->
-                    keeper.draft = Placing.onPanel(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, Placing.EYE, AIR_Z + 0.05f)
+                    val clicked = Placing.onPanel(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, Placing.EYE, AIR_Z).towards(OWN_Z)
+                    val hung = keeper.home.notes.mapNotNull { it.spot ?: SAMPLE_SPOTS[it.id] }.map { Placing.taken(it, HALF_W, HALF_H) }
+                    keeper.draft = Placing.free(clicked, HALF_W, HALF_H, hung + WORDS)
                 }
             }
             for (id in NOTE_IDS) {
-                AttachmentPanel("glow_$id", IntSize(1000, 800), CENTER) { Glow(keeper.home.evening && keeper.home[id]?.mark == Mark.BLANK) }
+                AttachmentPanel("glow_$id", IntSize(1000, 800), CENTER) { Glow(keeper.home.evening && keeper.home[id]?.let(keeper::shines) == true) }
                 AttachmentPanel("shade_$id", SHADE_PX, CENTER) { Shade(keeper.home.evening) }
                 AttachmentPanel("thread_$id", THREAD_PX, CENTER) { Thread() }
                 AttachmentPanel(id, NOTE_PX, CENTER) { NotePanel(keeper, bodies.getValue(id), now) }
@@ -256,12 +316,15 @@ fun Room(keeper: Keeper) {
     )
 }
 
+/** The point on the same line of sight where the depth is [z]. */
+private fun Spot.towards(z: Float): Spot = (z / this.z).let { Spot(x * it, Placing.EYE + (y - Placing.EYE) * it, z) }
+
 private fun placeBehind(e: Entity, s: Spot) {
-    val k = 1.12f
-    val scale = 2.6f * Placing.distance(s) / 2.4f
+    val k = GLOW_AT / Placing.distance(s)
+    val scale = 2.6f * k
     e.components[TransformComponent::class.java]?.apply {
         setPosition(Vector3(s.x * k, Placing.EYE + (s.y - Placing.EYE) * k, s.z * k))
         setScaleVector(Vector3(scale, scale, scale))
-        setEulerAngles(EulerAngles(0f, EulerAngles.degreeToRadian(Placing.yaw(s)), 0f))
+        setEulerAngles(EulerAngles(0f, Placing.yaw(s), 0f))
     }
 }

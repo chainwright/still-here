@@ -72,7 +72,9 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
     }
     fun hang() {
         if (text.isBlank()) return
+        val first = keeper.home.own.isEmpty()
         keeper.change { Rules.hang(it, text, rhythm, spot) }
+        if (first) keeper.fresh = keeper.home.own.singleOrNull()?.id
         keeper.draft = null
     }
     Sheet(lit = 0f, dark = 0f) {
@@ -92,7 +94,8 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
                 }
             },
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        // The days are asked for only when the sentence did not say one.
+        if (text.isNotBlank() && !Hearing.rhythm(text).known) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (day in DayOfWeek.values()) {
                 val on = rhythm.known && (rhythm.days.isEmpty() || day in rhythm.days)
                 Box(
@@ -107,7 +110,7 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
         }
         val next = Clock.say(rhythm, now)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(next.day, fontSize = 22.sp, color = Faint)
+            Text(if (text.isBlank()) "" else next.day, fontSize = 22.sp, color = Faint)
             val can = text.isNotBlank()
             Text(
                 if (can) "Hang it" else "Never mind",
@@ -142,10 +145,13 @@ fun WallWords(keeper: Keeper) {
     var line by remember { mutableStateOf<String?>(null) }
     var shown by remember { mutableStateOf("") }
     val hint = Rules.hint(home)
-    val firstEvening = remember { !home.evening }
-    val ownAtStart = remember { home.own.size }
-    LaunchedEffect(hint, home.evening, home.own.isEmpty(), keeper.draft == null) {
+    LaunchedEffect(hint, home.evening, keeper.draft == null, keeper.wall, keeper.lights, keeper.fresh) {
+        keeper.wall?.let {
+            line = it
+            return@LaunchedEffect
+        }
         line = null
+        if (keeper.fresh != null) return@LaunchedEffect
         if (keeper.draft != null) {
             delay(700)
             line = "One thing that still happens here."
@@ -166,26 +172,12 @@ fun WallWords(keeper: Keeper) {
                 delay(1_500)
                 line = "One date is only pencil."
             }
-            Hint.WHAT_STILL_HAPPENS -> {
-                if (firstEvening && !keeper.toldTonight) {
-                    delay(1_600)
-                    line = "Some of these have already\nhappened for the last time."
-                    delay(4_200)
-                    line = "Not all of them."
-                    delay(3_600)
-                    line = null
-                    delay(900)
-                    keeper.toldTonight = true
+            Hint.WHAT_STILL_HAPPENS ->
+                if (keeper.lights >= 2) {
+                    delay(500)
+                    line = "What still happens in your home?\nPick a place for it."
                 }
-                line = "What still happens in your home?\nPick a place for it."
-            }
-            null ->
-                if (home.evening && home.own.size > ownAtStart) {
-                    delay(1_200)
-                    line = "It will be here tomorrow."
-                    delay(6_000)
-                    line = null
-                }
+            null -> {}
         }
     }
     line?.let { shown = it }

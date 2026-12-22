@@ -40,7 +40,7 @@ object Rules {
         if (words.isEmpty() || !canHang(home)) return home
         val used = home.own.map { it.id }.toSet()
         val id = (0 until MAX_OWN).map { "own$it" }.first { it !in used }
-        return home.copy(notes = home.notes + Note(id = id, title = words, rhythm = rhythm, own = true, spot = spot))
+        return home.copy(notes = home.notes + Note(id = id, title = words, rhythm = rhythm, prompt = "The last time: $words", own = true, spot = spot))
     }
 
     /** Only a note the person hung can be taken down. */

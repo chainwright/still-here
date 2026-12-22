@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -70,7 +71,7 @@ import live.automateai.stillhere.core.Sample
 
 val Hand = FontFamily(Font(R.font.caveat_bold))
 val Print = Color(0xFF2B2219)
-val Faint = Color(0xFF6B5D4A)
+val Faint = Color(0xFF574A39)
 val Pen = Color(0xFF1E2838)
 private val Graphite = Color(0xFF55504B)
 
@@ -79,7 +80,7 @@ private const val EDGE_DP = 8
 
 /** The same sheet under a warm lamp. A tint could only darken the paper; this lifts it. */
 private fun lamp(lit: Float) =
-    ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1f + 0.24f * lit, 1f + 0.06f * lit, 1f - 0.28f * lit, 1f) })
+    ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1f + 0.17f * lit, 1f + 0.05f * lit, 1f - 0.16f * lit, 1f) })
 
 /** The thread a sheet hangs on, and the axis it turns on. A panel of its own: the clear air around it must not cover the next note. */
 @Composable
@@ -95,6 +96,13 @@ fun Sheet(lit: Float, dark: Float, modifier: Modifier = Modifier, paper: Int = R
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawImage(sheet, dstSize = IntSize(size.width.toInt(), size.height.toInt()), colorFilter = lamp(lit), filterQuality = FilterQuality.High)
+                    // the lamp is behind the sheet: warm in the middle, paper at the edges
+                    if (lit > 0f)
+                        drawRect(
+                            Brush.radialGradient(listOf(Color(0x66FFB03A), Color(0x2EFFB03A), Color(0x00FFB03A)), size.center, size.width * 0.52f),
+                            alpha = lit,
+                            blendMode = BlendMode.SrcAtop,
+                        )
                     drawContent()
                     pin(Offset(size.width / 2, (EDGE_DP + 13).dp.toPx()))
                     // the dark falls on the paper only, not on the air around its edge
@@ -133,6 +141,28 @@ private fun sheetOf(note: Note) =
         else -> SHEETS[2]
     }
 
+/** Whether this note's lamp is on this evening. */
+fun Keeper.shines(note: Note) =
+    note.alive && when (note.id) { Sample.SHELF -> lights >= 1; Sample.BED -> lights >= 2; else -> true }
+
+/** The truck's amber lamp on the curtain, while it passes. */
+@Composable
+fun Beacon(passing: Boolean) {
+    if (!passing) return
+    val t = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { t.animateTo(1f, tween(Truck.PASS_MS, easing = androidx.compose.animation.core.LinearEasing)) }
+    val brush = remember { Brush.radialGradient(listOf(Color(0xCCFF9A2E), Color(0x40FF8A1E), Color(0x00FF8A1E))) }
+    Box(
+        Modifier.size(400.dp, 500.dp)
+            .graphicsLayer {
+                val near = kotlin.math.sin(Math.PI * t.value).toFloat()
+                val blink = kotlin.math.max(0f, kotlin.math.sin(2 * Math.PI * t.value * Truck.PASS_MS / 1100).toFloat())
+                alpha = near * near * blink * 0.8f
+            }
+            .background(brush)
+    )
+}
+
 /** The soft shadow a sheet drops behind itself. */
 @Composable
 fun Shade(evening: Boolean) {
@@ -160,8 +190,11 @@ class Rubbing {
 fun NotePanel(keeper: Keeper, body: Body, now: ZonedDateTime) {
     val note = keeper.home[body.id] ?: return
     val evening = keeper.home.evening
-    val lit by animateFloatAsState(if (evening && note.alive) 1f else 0f, tween(1_600, delayMillis = 900), label = "lit")
-    val dark by animateFloatAsState(if (evening && !note.alive) 0.42f else 0f, tween(2_600, delayMillis = 300), label = "dark")
+    val on = evening && keeper.shines(note)
+    val lit by animateFloatAsState(if (on) 1f else 0f, tween(1_300), label = "lit")
+    // while the new note shows its back, the others step away
+    val away = keeper.fresh != null && keeper.fresh != note.id
+    val dark by animateFloatAsState(if (evening && !on) 0.42f else if (away) 0.3f else 0f, tween(if (on || away) 900 else 2_600), label = "dark")
     val rubbing = remember(note.id) { Rubbing() }
     Sheet(lit, dark, Modifier.pointerInput(note.id) { hands(keeper, note.id, rubbing) }, sheetOf(note)) {
         if (body.backShows) Back(keeper, note, rubbing) else Front(note, lit, now)
@@ -176,7 +209,8 @@ private fun Front(note: Note, lit: Float, now: ZonedDateTime) {
     if (note.own || lit > 0.5f) {
         val t = Clock.say(note.rhythm, now)
         Text(t.day, fontSize = 32.sp, lineHeight = 38.sp, color = Print, modifier = Modifier.padding(top = 12.dp))
-        if (t.left.isNotEmpty()) Text(t.left, fontSize = 26.sp, lineHeight = 32.sp, color = Faint)
+        // "in 5 days" is a calendar; a note only says when it is close
+        if (t.left == "now" || "minute" in t.left) Text(t.left, fontSize = 26.sp, lineHeight = 32.sp, color = Faint)
     } else {
         Text(note.saying, fontSize = 33.sp, lineHeight = 34.sp, color = Faint, fontFamily = Hand, modifier = Modifier.padding(top = 10.dp))
     }
@@ -184,7 +218,8 @@ private fun Front(note: Note, lit: Float, now: ZonedDateTime) {
 
 @Composable
 private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
-    Text(note.prompt, fontSize = 26.sp, lineHeight = 31.sp, color = Print)
+    if (note.own) Text(note.prompt, fontSize = 38.sp, lineHeight = 38.sp, color = Pen, fontFamily = Hand)
+    else Text(note.prompt, fontSize = 26.sp, lineHeight = 31.sp, color = Print)
     val date = note.markDate
     Box(Modifier.fillMaxWidth().height(68.dp).onGloballyPositioned { rubbing.line = it.boundsInParent() }) {
         if (date != null) {
@@ -204,12 +239,13 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
     when (note.mark) {
         Mark.INK -> {
             if (note.after.isNotEmpty()) Text(note.after, fontSize = 40.sp, lineHeight = 44.sp, fontFamily = Hand, color = Pen)
-            Small(if (note.rubbedInVain) "Ink stays." else "Try to rub it out.")
+            Small(if (!note.rubbedInVain) "Try to rub it out." else if (note.id == Sample.WINDOW && keeper.truckCame) "The truck still comes." else "Ink stays.")
         }
         Mark.PENCIL -> Small("Only pencil. Rub it out, or hold to make it ink.")
         Mark.BLANK -> {
-            Small("Nothing to write here yet.")
-            if (note.own)
+            // Under Mum's line and under the person's own there is nothing to explain.
+            if (note.id == Sample.BED) Small("Nothing to write here yet.")
+            if (note.own && keeper.fresh != note.id)
                 Text(
                     "take it down",
                     fontSize = 22.sp,
@@ -316,8 +352,8 @@ fun Dusk(evening: Boolean) {
 }
 
 @Composable
-fun Glow(alive: Boolean) {
-    val a by animateFloatAsState(if (alive) 1f else 0f, tween(1_800, delayMillis = 1_000), label = "glow")
+fun Glow(on: Boolean) {
+    val a by animateFloatAsState(if (on) 1f else 0f, tween(1_500), label = "glow")
     if (a == 0f) return
     val brush = remember { Brush.radialGradient(listOf(Color(0xB3FFB347), Color(0x59FF9F40), Color(0x00FF9F40))) }
     Box(Modifier.size(500.dp, 400.dp).graphicsLayer { alpha = a }.background(brush))

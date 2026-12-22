@@ -51,7 +51,8 @@ class Truck(private val context: Context) {
         return AudioResource.load("truck", Uri.fromFile(f), context)
     }
 
-    private companion object {
-        const val PASS_S = 50f
+    companion object {
+        const val PASS_MS = 50_000
+        private const val PASS_S = PASS_MS / 1000f
     }
 }

@@ -106,6 +106,7 @@ class RulesTest {
         val n = Rules.hang(evening(), "  Pancakes \n with Dad ", Rhythm.UNSAID, spot).own.single()
         assertEquals("Pancakes with Dad", n.title)
         assertEquals(spot, n.spot)
+        assertEquals("The last time: Pancakes with Dad", n.prompt)
         assertTrue(n.alive)
     }
 
