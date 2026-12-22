@@ -21,6 +21,7 @@ import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.ui.foundation.content.SpatialView
 import java.time.ZonedDateTime
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
@@ -61,6 +62,7 @@ private const val AIR_Z = -2.45f
 private const val AIR_SCALE = 9f
 val AIR_PX = IntSize(1200, 1000)
 val NOTE_PX = IntSize(760, 720)
+private val SHADE_PX = IntSize(920, 712)
 private const val NOTE_SCALE = 2.4f
 
 /**
@@ -70,13 +72,19 @@ private const val NOTE_SCALE = 2.4f
 const val M_PER_PX = 0.00041f
 
 /** The middle of the card is lower than the middle of its panel: the thread takes the top. */
-private const val CARD_BELOW_CENTRE_PX = 104f
+private const val CARD_BELOW_CENTRE_PX = 88f
 
 /** The body of one note in the room: its entity and how far it has turned on its thread. */
 class Body(val id: String) {
     var entity: Entity? = null
     val turn = Animatable(0f)
     var sway by mutableStateOf(0f)
+
+    /** The shadow behind the sheet. It narrows as the paper turns. */
+    var shade: Entity? = null
+
+    /** Nobody hangs paper dead level. */
+    private val roll = when (id) { Sample.WINDOW -> 1.6f; Sample.BED -> -1.1f; Sample.SHELF -> 0.7f; "draft" -> 0f; else -> if (id.hashCode() % 2 == 0) 0.9f else -1.3f }
 
     /** The back shows from the moment the paper is edge-on. */
     val backShows: Boolean
@@ -85,6 +93,7 @@ class Body(val id: String) {
     fun hang(s: Spot?) {
         val e = entity ?: return
         e.enable(s != null)
+        shade?.enable(s != null)
         if (s == null) return
         // A note hung farther away is made larger, so it reads the same from where the person stands.
         val scale = NOTE_SCALE * Placing.distance(s) / 2.4f
@@ -93,7 +102,14 @@ class Body(val id: String) {
         e.components[TransformComponent::class.java]?.apply {
             setPosition(Vector3(s.x, s.y + CARD_BELOW_CENTRE_PX * M_PER_PX * scale, s.z))
             setScaleVector(Vector3(scale, scale, scale))
-            setEulerAngles(EulerAngles(0f, EulerAngles.degreeToRadian(Placing.yaw(s) + t + sway), 0f))
+            setEulerAngles(EulerAngles(0f, EulerAngles.degreeToRadian(Placing.yaw(s) + t + sway), EulerAngles.degreeToRadian(roll)))
+        }
+        shade?.components?.get(TransformComponent::class.java)?.apply {
+            // light comes from the window on the left and from above: the shadow falls right and down
+            val k = 1.02f
+            setPosition(Vector3(s.x * k + 0.018f, Placing.EYE + (s.y - Placing.EYE) * k - 0.022f, s.z * k))
+            setScaleVector(Vector3(scale * k * abs(cos(Math.toRadians((t + sway).toDouble()))).toFloat().coerceAtLeast(0.06f), scale * k, scale))
+            setEulerAngles(EulerAngles(0f, EulerAngles.degreeToRadian(Placing.yaw(s)), EulerAngles.degreeToRadian(roll)))
         }
     }
 }
@@ -212,8 +228,10 @@ fun Room(keeper: Keeper) {
             air = panel("air", Vector3(0f, Placing.EYE, AIR_Z), AIR_SCALE)
             for (id in NOTE_IDS) {
                 panel("glow_$id", at(0f, 0f, 2.7f), 2.6f)?.let { glows[id] = it }
+                bodies.getValue(id).shade = panel("shade_$id", at(0f, 0f, 2.45f), NOTE_SCALE)
                 bodies.getValue(id).entity = panel(id, at(0f, 0f, 2.4f), NOTE_SCALE)
             }
+            draftBody.shade = panel("shade_draft", at(0f, 0f, 2.45f), NOTE_SCALE)
             draftBody.entity = panel("draft", at(0f, 0f, 2.4f), NOTE_SCALE)
             Log.i(TAG, "room is ready")
             root = world
@@ -229,8 +247,10 @@ fun Room(keeper: Keeper) {
             }
             for (id in NOTE_IDS) {
                 AttachmentPanel("glow_$id", IntSize(1000, 800), CENTER) { Glow(keeper.home.evening && keeper.home[id]?.mark == Mark.BLANK) }
+                AttachmentPanel("shade_$id", SHADE_PX, CENTER) { Shade(keeper.home.evening) }
                 AttachmentPanel(id, NOTE_PX, CENTER) { NotePanel(keeper, bodies.getValue(id), now) }
             }
+            AttachmentPanel("shade_draft", SHADE_PX, CENTER) { Shade(keeper.home.evening) }
             AttachmentPanel("draft", NOTE_PX, CENTER) { DraftPanel(keeper, now) }
         },
     )

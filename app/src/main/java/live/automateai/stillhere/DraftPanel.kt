@@ -75,7 +75,7 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
         keeper.change { Rules.hang(it, text, rhythm, spot) }
         keeper.draft = null
     }
-    Sheet(lit = 0f, dark = 0f, fresh = true) {
+    Sheet(lit = 0f, dark = 0f) {
         BasicTextField(
             value = text,
             onValueChange = { new -> if ('\n' in new) hang() else text = new.take(Rules.MAX_TITLE) },
