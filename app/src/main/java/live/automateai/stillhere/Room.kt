@@ -63,11 +63,14 @@ val AIR_PX = IntSize(1200, 1000)
 val NOTE_PX = IntSize(760, 720)
 private const val NOTE_SCALE = 2.4f
 
-/** One pixel of a panel at scale 1, in metres. Measured on a screenshot: a 720 px card at 2.4 m fills 19.8% of 80 degrees. */
-const val M_PER_PX = 0.00046f
+/**
+ * One pixel of a panel at scale 1, in metres. The SDK reports empty bounds for panels, so this is measured in the
+ * emulator: a note lands within half a percent of the picture from the click.
+ */
+const val M_PER_PX = 0.00041f
 
 /** The middle of the card is lower than the middle of its panel: the thread takes the top. */
-private const val CARD_BELOW_CENTRE_PX = 90f
+private const val CARD_BELOW_CENTRE_PX = 104f
 
 /** The body of one note in the room: its entity and how far it has turned on its thread. */
 class Body(val id: String) {
@@ -104,6 +107,8 @@ fun Room(keeper: Keeper) {
     val rig = remember { Rig(keeper) }
     var now by remember { mutableStateOf(ZonedDateTime.now()) }
     var ready by remember { mutableStateOf(false) }
+    var root by remember { mutableStateOf<Entity?>(null) }
+    val anchor = remember { Anchor(context.applicationContext) }
 
     DisposableEffect(Unit) {
         keeper.roomOpen = true
@@ -159,6 +164,7 @@ fun Room(keeper: Keeper) {
             body.sway = 0f
         }
     }
+    LaunchedEffect(root) { root?.let { anchor.settle(it) } }
     val draftBody = remember { Body("draft") }
     LaunchedEffect(ready, keeper.draft) { if (ready) draftBody.hang(keeper.draft) }
     val glows = remember { HashMap<String, Entity>() }
@@ -197,13 +203,16 @@ fun Room(keeper: Keeper) {
             }
             draftBody.entity = panel("draft", at(0f, 0f, 2.4f), NOTE_SCALE)
             Log.i(TAG, "room is ready")
+            root = world
             ready = true
         },
         attachments = {
             AttachmentPanel("dusk", IntSize(1600, 1000), CENTER) { Dusk(keeper.home.evening) }
-            AttachmentPanel("words", IntSize(1200, 420), CENTER) { WallWords(keeper) }
+            AttachmentPanel("words", IntSize(1440, 420), CENTER) { WallWords(keeper) }
             AttachmentPanel("air", AIR_PX, CENTER) {
-                Air { p -> keeper.draft = Placing.onPanel(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, Placing.EYE, AIR_Z + 0.05f) }
+                Air { p ->
+                    keeper.draft = Placing.onPanel(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, Placing.EYE, AIR_Z + 0.05f)
+                }
             }
             for (id in NOTE_IDS) {
                 AttachmentPanel("glow_$id", IntSize(1000, 800), CENTER) { Glow(keeper.home.evening && keeper.home[id]?.mark == Mark.BLANK) }

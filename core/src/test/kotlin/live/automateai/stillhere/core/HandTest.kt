@@ -6,25 +6,36 @@ import org.junit.Test
 
 class HandTest {
     @Test
-    fun `scrubbing across the word clears it`() {
+    fun `back and forth over the word clears it, one swipe does not`() {
         val e = Eraser()
-        for (i in 0..5) e.stroke(0f, 0.1f + i * 0.16f, 1f, 0.1f + i * 0.16f, 0.08f, 0.3f)
+        e.stroke(0f, 0.5f, 1f, 0.5f, 0.08f)
+        assertTrue("${e.share}", e.share < Rules.RUBBED_ENOUGH)
+        e.stroke(1f, 0.6f, 0f, 0.5f, 0.08f)
+        e.stroke(0f, 0.4f, 1f, 0.5f, 0.08f)
         assertTrue("${e.share}", e.share >= Rules.RUBBED_ENOUGH)
         e.reset()
         assertEquals(0f, e.share)
     }
 
     @Test
-    fun `scrubbing one corner forever does not`() {
+    fun `many small moves are the same as one long one`() {
         val e = Eraser()
-        repeat(200) { e.stroke(0f, 0.2f, 0.2f, 0.4f, 0.08f, 0.3f) }
-        assertTrue("${e.share}", e.share < 0.5f)
+        repeat(3) { for (i in 0 until 100) e.stroke(i / 100f, 0.5f, (i + 1) / 100f, 0.5f, 0.08f) }
+        assertEquals(3 / Eraser.PASSES, e.share, 0.01f)
+    }
+
+    @Test
+    fun `scrubbing one letter forever does not clear the word`() {
+        val e = Eraser()
+        repeat(200) { e.stroke(0f, 0.5f, 0.2f, 0.5f, 0.08f) }
+        assertTrue("${e.share}", e.share < 0.4f)
     }
 
     @Test
     fun `strokes beside the word do nothing`() {
         val e = Eraser()
-        repeat(20) { e.stroke(0f, 2f, 1f, 2f, 0.08f, 0.3f) }
+        repeat(20) { e.stroke(0f, 2f, 1f, 2f, 0.08f) }
+        repeat(20) { e.stroke(1.2f, 0.5f, 3f, 0.5f, 0.08f) }
         assertEquals(0f, e.share)
     }
 

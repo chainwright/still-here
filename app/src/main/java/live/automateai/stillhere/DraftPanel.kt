@@ -34,8 +34,10 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,9 +63,12 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
     var circled by remember { mutableStateOf<Rhythm?>(null) }
     val rhythm = circled ?: Hearing.rhythm(text)
     val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {
         delay(350)
         runCatching { focus.requestFocus() }
+        delay(100)
+        keyboard?.show()
     }
     fun hang() {
         if (text.isBlank()) return
@@ -76,13 +81,13 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
             onValueChange = { new -> if ('\n' in new) hang() else text = new.take(Rules.MAX_TITLE) },
             textStyle = TextStyle(fontSize = 38.sp, lineHeight = 41.sp, fontFamily = Hand, color = Pen),
             cursorBrush = SolidColor(Faint),
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { hang() }),
             maxLines = 2,
             modifier = Modifier.fillMaxWidth().height(88.dp).focusRequester(focus),
             decorationBox = { field ->
                 Box {
-                    if (text.isEmpty()) Text("Sunday pancakes with Dad", fontSize = 38.sp, lineHeight = 41.sp, fontFamily = Hand, color = Faint.copy(alpha = 0.45f))
+                    if (text.isEmpty()) Text("Sunday pancakes", fontSize = 38.sp, lineHeight = 41.sp, fontFamily = Hand, color = Faint.copy(alpha = 0.45f))
                     field()
                 }
             },
@@ -141,7 +146,11 @@ fun WallWords(keeper: Keeper) {
     val ownAtStart = remember { home.own.size }
     LaunchedEffect(hint, home.evening, home.own.isEmpty(), keeper.draft == null) {
         line = null
-        if (keeper.draft != null) return@LaunchedEffect
+        if (keeper.draft != null) {
+            delay(5_000)
+            line = "Type it, or click the small keyboard\nbeside the note."
+            return@LaunchedEffect
+        }
         delay(400)
         when (hint) {
             Hint.TURN_ONE -> line = "Turn a note over."
@@ -184,7 +193,7 @@ fun WallWords(keeper: Keeper) {
     if (a == 0f) return
     val dusk by animateFloatAsState(if (home.evening) 1f else 0f, tween(1_200), label = "dusk")
     val light = dusk > 0.5f
-    Column(Modifier.size(600.dp, 210.dp).graphicsLayer { alpha = a }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.size(720.dp, 210.dp).graphicsLayer { alpha = a }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             shown,
             fontSize = 40.sp,

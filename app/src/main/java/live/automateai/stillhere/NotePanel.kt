@@ -1,5 +1,6 @@
 package live.automateai.stillhere
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -47,6 +49,8 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -80,7 +84,8 @@ fun Sheet(lit: Float, dark: Float, modifier: Modifier = Modifier, fresh: Boolean
         Column(
             Modifier.align(Alignment.BottomCenter)
                 .size(360.dp, 256.dp)
-                .background(lerp(if (fresh) PaperNew else PaperDay, PaperLit, lit), RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(6.dp))
+                .background(lerp(if (fresh) PaperNew else PaperDay, PaperLit, lit))
                 .drawWithContent {
                     drawContent()
                     drawCircle(Color(0xFF7A6A55), radius = 5.dp.toPx(), center = Offset(size.width / 2, 11.dp.toPx()))
@@ -100,7 +105,13 @@ class Rubbing {
     var path by mutableStateOf(Path())
     var strokes by mutableIntStateOf(0) // Path is mutable; this makes the drawing notice
     var held by mutableFloatStateOf(0f)
-    var word = Rect.Zero
+    var line = Rect.Zero
+
+    /** Width of the written word; the rest of the line is empty paper. */
+    var word by mutableIntStateOf(0)
+
+    /** A date that has just been rubbed out: its last traces fade instead of vanishing. */
+    var gone by mutableStateOf<String?>(null)
 }
 
 @Composable
@@ -132,9 +143,20 @@ private fun Front(note: Note, lit: Float, now: ZonedDateTime) {
 private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
     Text(note.prompt, fontSize = 26.sp, lineHeight = 31.sp, color = Print)
     val date = note.markDate
-    Box(Modifier.fillMaxWidth().height(68.dp).onGloballyPositioned { rubbing.word = it.boundsInParent() }) {
-        if (date != null) Handwriting(note, date.let(Clock::date), rubbing)
-        else Box(Modifier.align(Alignment.BottomStart).padding(bottom = 10.dp).fillMaxWidth().height(2.dp).background(Faint.copy(alpha = 0.6f)))
+    Box(Modifier.fillMaxWidth().height(68.dp).onGloballyPositioned { rubbing.line = it.boundsInParent() }) {
+        if (date != null) {
+            val written = Clock.date(date) + if (note.mark == Mark.PENCIL) "?" else ""
+            Handwriting(written, note.mark == Mark.PENCIL, rubbing)
+            LaunchedEffect(written) { if (note.mark == Mark.PENCIL) rubbing.gone = written }
+        } else rubbing.gone?.let { last ->
+            val trace = remember { Animatable(1f) }
+            LaunchedEffect(Unit) {
+                trace.animateTo(0f, tween(500))
+                rubbing.gone = null
+            }
+            Box(Modifier.matchParentSize().graphicsLayer { alpha = trace.value }) { Handwriting(last, true, rubbing) }
+        }
+        if (date == null) Box(Modifier.align(Alignment.BottomStart).padding(bottom = 10.dp).fillMaxWidth().height(2.dp).background(Faint.copy(alpha = 0.6f)))
     }
     when (note.mark) {
         Mark.INK -> {
@@ -158,19 +180,18 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
 @Composable private fun Small(text: String) = Text(text, fontSize = 24.sp, lineHeight = 28.sp, color = Faint, modifier = Modifier.padding(top = 2.dp))
 
 @Composable
-private fun BoxScope.Handwriting(note: Note, date: String, rubbing: Rubbing) {
-    val pencil = note.mark == Mark.PENCIL
-    val finger = with(androidx.compose.ui.platform.LocalDensity.current) { RUB_RADIUS_DP.dp.toPx() * 2 }
+private fun BoxScope.Handwriting(written: String, pencil: Boolean, rubbing: Rubbing) {
+    val finger = with(LocalDensity.current) { RUB_RADIUS_DP.dp.toPx() * 2 }
     // On ink the eraser only polishes the paper: pale tracks under a word that does not change.
     if (!pencil) Canvas(Modifier.matchParentSize()) { rubbed(rubbing, finger, Color(0x8CFFF9EC), BlendMode.SrcOver) }
     Text(
-        if (pencil) "$date?" else date,
+        written,
         fontSize = 58.sp,
         lineHeight = 66.sp,
         fontFamily = Hand,
         color = if (pencil) lerp(Graphite, Pen, rubbing.held) else Pen,
         modifier =
-            Modifier.matchParentSize()
+            Modifier.onSizeChanged { rubbing.word = it.width }
                 // the graphite goes exactly where the finger went
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
@@ -184,7 +205,7 @@ private const val RUB_RADIUS_DP = 15f
 
 private fun DrawScope.rubbed(r: Rubbing, width: Float, color: Color, mode: BlendMode) {
     if (r.strokes == 0) return
-    translate(-r.word.left, -r.word.top) {
+    translate(-r.line.left, -r.line.top) {
         drawPath(r.path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round), blendMode = mode)
     }
 }
@@ -219,11 +240,10 @@ private suspend fun PointerInputScope.hands(keeper: Keeper, id: String, rubbing:
                     if (rubbing.strokes == 0 || (from - down.position).getDistance() < SLOP_PX) rubbing.path.moveTo(a.x, a.y)
                     rubbing.path.lineTo(b.x, b.y)
                     rubbing.strokes++
-                    val w = rubbing.word
-                    if (w.width > 0f) {
-                        // only the left part of the line carries the word
-                        val ww = w.width * WORD_SHARE
-                        rubbing.eraser.stroke((a.x - w.left) / ww, (a.y - w.top) / w.height, (b.x - w.left) / ww, (b.y - w.top) / w.height, radius / ww, radius / w.height)
+                    val box = rubbing.line
+                    val word = rubbing.word
+                    if (word > 0 && box.height > 0f) {
+                        rubbing.eraser.stroke((a.x - box.left) / word, (a.y - box.top) / box.height, (b.x - box.left) / word, (b.y - box.top) / box.height, radius / word)
                     }
                     c.consume()
                     keeper.change { Rules.rub(it, id, rubbing.eraser.share) }
@@ -242,8 +262,6 @@ private suspend fun PointerInputScope.hands(keeper: Keeper, id: String, rubbing:
         if (moved < SLOP_PX && !inked) keeper.change { Rules.turn(it, id) }
     }
 }
-
-private const val WORD_SHARE = 0.55f
 
 @Composable
 fun Dusk(evening: Boolean) {

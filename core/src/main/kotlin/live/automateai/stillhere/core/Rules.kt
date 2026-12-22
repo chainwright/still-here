@@ -3,7 +3,7 @@ package live.automateai.stillhere.core
 /** The only ways a note can change. The app never decides a last time; every change here is a person's hand. */
 object Rules {
     /** How much of the pencil has to come off before the rest goes with it. */
-    const val RUBBED_ENOUGH = 0.7f
+    const val RUBBED_ENOUGH = 0.6f
 
     /** How long a still press takes to turn pencil to ink. */
     const val INK_HOLD_MS = 2000L

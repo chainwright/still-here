@@ -1,0 +1,47 @@
+# Still Here
+
+Three paper notes hang in a room, each where something happens. The front says what and how often. The back is for the
+last time it happened: in ink, in pencil, or still blank.
+
+Ink does not come off. Pencil does. In the evening the notes that are still alive light up and say when their next time
+is, and you hang one of your own.
+
+A native app for PICO OS 6, written in Kotlin with the PICO Spatial SDK 6.3.4. It asks for no permissions and uses no
+network. Everything you write stays in the app's own folder.
+
+## Try it in the PICO emulator, with a mouse
+
+1. Start the emulator and leave it in its default room, `bedroom_day`.
+2. `adb install app-app-release.apk`, then open **Still Here** from the launcher.
+3. Click a note to turn it over. The very first click may only wake the emulator window.
+4. Turn the window note and try to rub the date out: hold the button and scrub. It is ink.
+5. Turn the bed note and scrub its date. It is pencil. Or press and hold for two seconds, and it becomes ink for good.
+6. Turn the third note. The room goes to evening.
+7. Click any empty place in the room. Click the line, type a sentence, for example `Sunday pancakes with Dad`, and click
+   **Hang it**. The day is read from your words; circle another one if it is wrong. Your computer's keyboard works, and so
+   does the small keyboard button that appears beside the line.
+8. Leave the app and open it again. Your note is where you put it.
+
+To begin again from the first morning: `adb shell pm clear live.automateai.stillhere`.
+
+## Build
+
+JDK 17 and the Android SDK, platform 35.
+
+```
+./gradlew :core:test                # the rules, the clock and the storage; no emulator
+./gradlew :app:assembleAppRelease   # the app
+```
+
+| Module | What is in it |
+|---|---|
+| `core` | Plain Kotlin, no Android: what a note can become, when its next time is, how a sentence is read, how a home is written down. |
+| `app` | The room: panels, entities, light and sound. |
+
+`app` has two variants. `app` is the one to install. `film` adds equipment for scripted takes (a stand-in room, commands
+over adb, a light at the fingertips). None of that is in `app`.
+
+## Sound and type
+
+The truck is "City garbage truck, residential neighborhood" by freesound_community, Pixabay Content License. The
+handwriting is Caveat, SIL Open Font License 1.1.
