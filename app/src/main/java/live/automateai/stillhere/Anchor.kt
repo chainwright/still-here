@@ -30,9 +30,10 @@ class Anchor(context: Context) {
     suspend fun settle(world: Entity) {
         try {
             val id = kept.getString(ID, null)
-            if (id != null) restore(UUID.fromString(id), world)
+            val lost = id != null && restore(UUID.fromString(id), world)
             world.show()
-            if (id == null) pin()
+            // A headset that was restarted may have forgotten the pin. The notes are where they were hung, so pin them again.
+            if (id == null || lost) pin()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -53,7 +54,8 @@ class Anchor(context: Context) {
         }
     }
 
-    private suspend fun restore(id: UUID, world: Entity) {
+    /** True when the system answers that it no longer knows this pin. No answer is not the same: the old pin is kept. */
+    private suspend fun restore(id: UUID, world: Entity): Boolean {
         when (val r = withTimeoutOrNull(WAIT_MS) { WorldTrackingManager.loadAnchor(arrayOf(id)) }) {
             is WorldTrackingResult.Success<*> -> {
                 val a = (r.data as? Array<*>)?.firstOrNull() as? WorldAnchor
@@ -63,14 +65,20 @@ class Anchor(context: Context) {
                         setPosition(a.transform.position)
                         setEulerAngles(a.transform.rotation)
                     }
+                return a == null
             }
-            is WorldTrackingResult.Error -> Log.w(TAG, "anchor: not found, ${r.errorCode} ${r.errorMessage}")
+            is WorldTrackingResult.Error -> {
+                Log.w(TAG, "anchor: not found, ${r.errorCode} ${r.errorMessage}")
+                return r.errorCode == NOT_FOUND
+            }
             else -> Log.w(TAG, "anchor: not found, no answer")
         }
+        return false
     }
 
     private companion object {
         const val ID = "home"
+        const val NOT_FOUND = -7
         const val WAIT_MS = 4_000L
     }
 }
