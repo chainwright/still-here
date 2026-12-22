@@ -20,7 +20,7 @@ network. Everything you write stays in the app's own folder.
 5. Turn over the note that stayed dark. Read it, then try to rub the date out: it is ink.
 6. Drag with the right mouse button to look around, `W` `A` `S` `D` to walk. The window is on the left.
 7. When the room asks, click any empty place. Click the line on the new note, type a sentence, for example
-   `Sunday pancakes with Leo`, and click **Hang it**. The day is read from your words; if they name none, circle one. Your
+   `Leo's cold feet, Sunday mornings`, and click **Hang it**. The day is read from your words; if they name none, circle one. Your
    computer's keyboard works, and so does the small keyboard button that appears beside the line.
 8. Take your hand off the mouse and watch your note.
 9. Leave the app and open it again. Your note is where you put it. Turn it over to take it down.

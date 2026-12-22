@@ -12,6 +12,7 @@ class HearingTest {
     @Test
     fun `days in plain sentences`() {
         check("Saturday pancakes with Dad", setOf(SATURDAY))
+        check("Leo's cold feet, Sunday mornings", setOf(SUNDAY))
         check("Sunday mornings, Leo climbs in.", setOf(SUNDAY))
         check("Mondays, Leo drags the bin out himself", setOf(MONDAY))
         check("swimming on Tuesdays and Thursdays", setOf(TUESDAY, THURSDAY))
