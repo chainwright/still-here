@@ -41,6 +41,6 @@ class Eraser(private val columns: Int = 12) {
         const val PASSES = 3.5f
 
         /** A hand is not a ruler: this far above or below the word still counts. */
-        const val MISS = 0.25f
+        const val MISS = 0.5f
     }
 }

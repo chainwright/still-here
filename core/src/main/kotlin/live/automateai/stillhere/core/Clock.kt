@@ -16,8 +16,11 @@ object Clock {
     /** A ritual that has just begun is happening, not "in 7 days". */
     const val HAPPENING_MIN = 30L
 
-    private val HM = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+    private val HM = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
     private val MD = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
+
+    /** "7:50 pm", the way it is said in a home that puts out the garbage. */
+    fun clock(t: LocalTime): String = t.format(HM).lowercase(Locale.ENGLISH)
 
     fun date(d: LocalDate): String = d.format(MD)
 
@@ -46,7 +49,7 @@ object Clock {
                 7L -> "next " + at.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
                 else -> "this " + at.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
             }
-        val day = if (time == null) name else "$name, ${time.format(HM)}"
+        val day = if (time == null) name else "$name, ${clock(time)}"
         // Whole minutes, rounded up: at 19:30:10 the 19:50 call is still "in 20 minutes".
         val mins = (Duration.between(now, at).seconds + 59) / 60
         val left =

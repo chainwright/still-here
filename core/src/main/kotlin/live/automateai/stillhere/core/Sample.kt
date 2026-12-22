@@ -38,10 +38,10 @@ object Sample {
                     ),
                     Note(
                         id = SHELF,
-                        title = "Mum's call",
-                        saying = "every Sunday, 19:50",
+                        title = "Mom's call",
+                        saying = "every Sunday, 7:50 pm",
                         rhythm = Rhythm(setOf(DayOfWeek.SUNDAY), LocalTime.of(19, 50)),
-                        prompt = "The last time Mum called",
+                        prompt = "The last time Mom called",
                     ),
                 ),
         )

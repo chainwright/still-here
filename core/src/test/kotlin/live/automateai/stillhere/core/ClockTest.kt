@@ -17,33 +17,33 @@ class ClockTest {
     private fun at(y: Int, m: Int, d: Int, h: Int, min: Int, s: Int = 0) = ZonedDateTime.of(y, m, d, h, min, s, 0, zone)
 
     @Test
-    fun `mum on a wednesday`() = assertEquals(NextTime("this Sunday, 19:50", "in 4 days"), Clock.say(mum, at(2027, 2, 3, 11, 0)))
+    fun `mum on a wednesday`() = assertEquals(NextTime("this Sunday, 7:50 pm", "in 4 days"), Clock.say(mum, at(2027, 2, 3, 11, 0)))
 
     @Test
     fun `mum on a sunday, twenty minutes before`() {
-        assertEquals(NextTime("tonight, 19:50", "in 20 minutes"), Clock.say(mum, at(2027, 2, 7, 19, 30)))
+        assertEquals(NextTime("tonight, 7:50 pm", "in 20 minutes"), Clock.say(mum, at(2027, 2, 7, 19, 30)))
         assertEquals("in 20 minutes", Clock.say(mum, at(2027, 2, 7, 19, 30, 10)).left)
         assertEquals("in 1 minute", Clock.say(mum, at(2027, 2, 7, 19, 49)).left)
     }
 
     @Test
     fun `while it happens it says now, and later it is next week`() {
-        assertEquals(NextTime("tonight, 19:50", "now"), Clock.say(mum, at(2027, 2, 7, 19, 50)))
+        assertEquals(NextTime("tonight, 7:50 pm", "now"), Clock.say(mum, at(2027, 2, 7, 19, 50)))
         assertEquals("now", Clock.say(mum, at(2027, 2, 7, 20, 19)).left)
-        assertEquals(NextTime("next Sunday, 19:50", "in 7 days"), Clock.say(mum, at(2027, 2, 7, 20, 20)))
+        assertEquals(NextTime("next Sunday, 7:50 pm", "in 7 days"), Clock.say(mum, at(2027, 2, 7, 20, 20)))
     }
 
     @Test
-    fun `saturday evening before`() = assertEquals(NextTime("tomorrow night, 19:50", "in 23 hours"), Clock.say(mum, at(2027, 2, 6, 20, 50)))
+    fun `saturday evening before`() = assertEquals(NextTime("tomorrow night, 7:50 pm", "in 23 hours"), Clock.say(mum, at(2027, 2, 6, 20, 50)))
 
     @Test
     fun `a chapter every night`() {
-        assertEquals(NextTime("tonight, 20:00", "in 11 hours"), Clock.say(chapter, at(2027, 2, 3, 9, 0)))
-        assertEquals(NextTime("tomorrow night, 20:00", "in 23 hours"), Clock.say(chapter, at(2027, 2, 3, 21, 0)))
+        assertEquals(NextTime("tonight, 8:00 pm", "in 11 hours"), Clock.say(chapter, at(2027, 2, 3, 9, 0)))
+        assertEquals(NextTime("tomorrow night, 8:00 pm", "in 23 hours"), Clock.say(chapter, at(2027, 2, 3, 21, 0)))
     }
 
     @Test
-    fun `new year does not confuse it`() = assertEquals(NextTime("this Sunday, 19:50", "in 3 days"), Clock.say(mum, at(2026, 12, 31, 12, 0)))
+    fun `new year does not confuse it`() = assertEquals(NextTime("this Sunday, 7:50 pm", "in 3 days"), Clock.say(mum, at(2026, 12, 31, 12, 0)))
 
     @Test
     fun `the night the clocks change`() {

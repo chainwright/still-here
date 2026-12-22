@@ -174,9 +174,9 @@ fun Room(keeper: Keeper) {
     val rubbed = home[Sample.WINDOW]?.rubbedInVain == true
     var passing by remember { mutableStateOf(false) }
     LaunchedEffect(windowRead, rubbed) {
-        if (windowRead && !keeper.truckCame && !passing) {
+        if (windowRead && !keeper.truckCame && !passing && !keeper.home.evening) { // no garbage truck comes at night
             delay(if (rubbed) 1_600 else 10_000)
-            passing = true
+            if (!keeper.home.evening) passing = true
         }
     }
     LaunchedEffect(passing) {
@@ -194,7 +194,7 @@ fun Room(keeper: Keeper) {
             keeper.wall = if (over > 1) "Two of these have already\nhappened for the last time." else "One of these has already\nhappened for the last time."
             delay(3_800)
             keeper.lights = 1
-            delay(1_700)
+            delay(2_800) // Mom's lamp comes last: long enough to fear it will not
             keeper.lights = 2
             delay(1_900)
             keeper.wall = null

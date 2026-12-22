@@ -33,7 +33,7 @@ data class Note(
     /** The rhythm in the words of the person: "every Monday, from this window". Empty on their own notes. */
     val saying: String = "",
     val rhythm: Rhythm = Rhythm.UNSAID,
-    /** The printed line on the back: "The last time Mum called". */
+    /** The printed line on the back: "The last time Mom called". */
     val prompt: String = "The last time",
     val mark: Mark = Mark.BLANK,
     val markDate: LocalDate? = null,

@@ -48,6 +48,7 @@ import live.automateai.stillhere.core.Hearing
 import live.automateai.stillhere.core.Hint
 import live.automateai.stillhere.core.Rhythm
 import live.automateai.stillhere.core.Rules
+import live.automateai.stillhere.core.Sample
 
 /** The room itself can be clicked: that is where a note of your own goes. */
 @Composable
@@ -179,9 +180,16 @@ fun WallWords(keeper: Keeper) {
                 delay(1_500)
                 line = "One date is only pencil."
             }
+            Hint.WHICH_ONE ->
+                if (keeper.lights >= 2) {
+                    delay(5_000)
+                    line = "Which one?"
+                }
             Hint.WHAT_STILL_HAPPENS ->
                 if (keeper.lights >= 2) {
-                    delay(500)
+                    // the back that has just been found in the dark is read first
+                    val w = home[Sample.WINDOW]
+                    delay(if (w?.turned == true && !w.rubbedInVain && !keeper.truckCame) 14_000 else 500)
                     line = "What still happens in your home?\nPick a place for it."
                 }
             null -> {}

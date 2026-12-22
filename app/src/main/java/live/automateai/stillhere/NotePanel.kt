@@ -47,13 +47,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Text
 import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import live.automateai.stillhere.core.Clock
 import live.automateai.stillhere.core.Eraser
@@ -143,7 +144,7 @@ private fun sheetOf(note: Note) =
 
 /** Whether this note's lamp is on this evening. */
 fun Keeper.shines(note: Note) =
-    note.alive && when (note.id) { Sample.SHELF -> lights >= 1; Sample.BED -> lights >= 2; else -> true }
+    note.alive && when (note.id) { Sample.BED -> lights >= 1; Sample.SHELF -> lights >= 2; else -> true }
 
 /** The truck's amber lamp on the curtain, while it passes. */
 @Composable
@@ -198,7 +199,7 @@ fun NotePanel(keeper: Keeper, body: Body, now: ZonedDateTime) {
     val lit by animateFloatAsState(if (on) 1f else 0f, tween(1_300), label = "lit")
     // while the new note shows its back, the others step away
     val away = keeper.fresh != null && keeper.fresh != note.id
-    val dark by animateFloatAsState(if (evening && drawn && !on) 0.42f else if (away) 0.3f else 0f, tween(if (on || away) 900 else 2_600), label = "dark")
+    val dark by animateFloatAsState(if (evening && drawn && !on) (if (note.turned) 0.2f else 0.42f) else if (away) 0.3f else 0f, tween(if (on || away) 900 else 2_600), label = "dark")
     val rubbing = remember(note.id) { Rubbing() }
     Sheet(lit, dark, Modifier.pointerInput(note.id) { hands(keeper, note.id, rubbing) }, sheetOf(note)) {
         if (body.backShows) Back(keeper, note, rubbing) else Front(note, lit, now)
@@ -223,7 +224,7 @@ private fun Front(note: Note, lit: Float, now: ZonedDateTime) {
 @Composable
 private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
     if (note.own) Text(note.prompt, fontSize = 38.sp, lineHeight = 38.sp, color = Pen, fontFamily = Hand)
-    else Text(note.prompt, fontSize = 26.sp, lineHeight = 31.sp, color = Print)
+    else Text(note.prompt, fontSize = 30.sp, lineHeight = 31.sp, color = Pen, fontFamily = Hand)
     val date = note.markDate
     Box(Modifier.fillMaxWidth().height(68.dp).onGloballyPositioned { rubbing.line = it.boundsInParent() }) {
         if (date != null) {
@@ -243,11 +244,14 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
     when (note.mark) {
         Mark.INK -> {
             if (note.after.isNotEmpty()) Text(note.after, fontSize = 40.sp, lineHeight = 44.sp, fontFamily = Hand, color = Pen)
-            Small(if (!note.rubbedInVain) "Try to rub it out." else if (note.id == Sample.WINDOW && keeper.truckCame) "The truck still comes." else "Ink stays.")
+            // nothing under the date until it has been read
+            var asked by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { delay(7_000); asked = true }
+            if (note.rubbedInVain || asked) Small(if (!note.rubbedInVain) "Try to rub it out." else if (note.id == Sample.WINDOW && keeper.truckCame) "The truck still comes." else "Ink stays.")
         }
         Mark.PENCIL -> Small("Only pencil. Rub it out, or hold to make it ink.")
         Mark.BLANK -> {
-            // Under Mum's line and under the person's own there is nothing to explain.
+            // Under Mom's line and under the person's own there is nothing to explain.
             if (note.id == Sample.BED) Small("Nothing to write here yet.")
             if (note.own && keeper.fresh != note.id)
                 Text(
@@ -265,10 +269,10 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
 @Composable
 private fun BoxScope.Handwriting(written: String, pencil: Boolean, rubbing: Rubbing) {
     val finger = with(LocalDensity.current) { RUB_RADIUS_DP.dp.toPx() * 2 }
-    // On ink the eraser only polishes the paper: pale tracks under a word that does not change.
+    // Ink smears under the finger and stays: a bruise on the paper, and the word as sharp as before.
     if (!pencil) Canvas(Modifier.matchParentSize()) { 
         // soft at the sides, and only ever on the paper
-        for (w in listOf(1.5f, 1.1f, 0.7f)) rubbed(rubbing, finger * w, Color(0x1FFFF9EC), BlendMode.SrcAtop)
+        for (w in listOf(1.5f, 1.1f, 0.7f)) rubbed(rubbing, finger * w, Color(0x11263252), BlendMode.SrcAtop)
     }
     Text(
         written,

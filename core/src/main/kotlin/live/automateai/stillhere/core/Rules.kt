@@ -32,7 +32,7 @@ object Rules {
             if (it.turned && it.mark == Mark.PENCIL && heldMs >= INK_HOLD_MS) it.copy(mark = Mark.INK) else it
         }
 
-    fun canHang(home: Home): Boolean = home.evening && home.own.size < MAX_OWN
+    fun canHang(home: Home): Boolean = home.evening && home.samples.all { it.read } && home.own.size < MAX_OWN
 
     /** Hang a note of their own. Returns the same home when there is nothing to hang or no room left. */
     fun hang(home: Home, title: String, rhythm: Rhythm, spot: Spot): Home {
@@ -47,11 +47,11 @@ object Rules {
     fun takeDown(home: Home, id: String): Home = home.copy(notes = home.notes.filterNot { it.id == id && it.own })
 
     /**
-     * The day is over once every sample note has been read and nothing is left in pencil: the room has shown a last time,
-     * a doubt that was settled, and one that has not happened.
+     * The day is over once the living notes have been read and nothing is left in pencil. The one that is over need not
+     * have been turned: in the dark it is the note whose lamp does not come on, and the person goes to it.
      */
     fun dayIsOver(home: Home): Boolean =
-        !home.evening && home.samples.all { it.read } && home.samples.none { it.mark == Mark.PENCIL }
+        !home.evening && home.samples.all { it.read || it.mark == Mark.INK } && home.samples.none { it.mark == Mark.PENCIL }
 
     /**
      * Evening, for good. A separate step, so the last back can be read before the room changes. The living notes turn
@@ -63,19 +63,20 @@ object Rules {
 
     /** The one line of help, or null when the room needs no words. */
     fun hint(home: Home): Hint? {
-        if (home.evening) return if (home.own.isEmpty()) Hint.WHAT_STILL_HAPPENS else null
         val unread = home.samples.count { !it.read }
+        if (home.evening) return if (unread > 0) Hint.WHICH_ONE else if (home.own.isEmpty()) Hint.WHAT_STILL_HAPPENS else null
+        val living = home.samples.count { !it.read && it.mark != Mark.INK }
         return when {
             unread == home.samples.size -> Hint.TURN_ONE
-            unread > 1 -> Hint.TURN_OTHERS
-            unread == 1 -> Hint.TURN_LAST
+            living > 0 && unread > 1 -> Hint.TURN_OTHERS
+            living > 0 -> Hint.TURN_LAST
             home.samples.any { it.mark == Mark.PENCIL } -> Hint.PENCIL_LEFT
             else -> null
         }
     }
 
     /** Which note should stir, so a person with only a mouse sees what can be touched. */
-    fun inviting(home: Home): String? = if (home.evening) null else home.samples.firstOrNull { !it.read }?.id
+    fun inviting(home: Home): String? = home.samples.filter { !it.read }.minByOrNull { if (it.mark == Mark.INK) 1 else 0 }?.takeIf { home.evening || it.mark != Mark.INK }?.id
 }
 
 enum class Hint {
@@ -83,5 +84,6 @@ enum class Hint {
     TURN_OTHERS,
     TURN_LAST,
     PENCIL_LEFT,
+    WHICH_ONE,
     WHAT_STILL_HAPPENS,
 }

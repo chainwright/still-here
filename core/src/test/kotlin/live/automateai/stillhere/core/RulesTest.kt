@@ -67,7 +67,7 @@ class RulesTest {
     fun `holding a blank back writes nothing`() = assertEquals(Mark.BLANK, Rules.hold(Rules.turn(day, S), S, 9000)[S]!!.mark)
 
     @Test
-    fun `evening waits for every note and for the pencil`() {
+    fun `evening waits for the living notes and for the pencil`() {
         var h = day
         assertFalse(Rules.dayIsOver(h))
         for (id in listOf(S, W)) h = Rules.turn(h, id)
@@ -77,6 +77,23 @@ class RulesTest {
         assertSame(h, Rules.evening(h))
         assertTrue(Rules.dayIsOver(Rules.rub(h, B, 1f)))
         assertTrue("inking settles the doubt too", Rules.dayIsOver(Rules.hold(h, B, 2000)))
+    }
+
+    @Test
+    fun `the note that is over can be left for the dark, and is found there`() {
+        var h = Rules.rub(Rules.turn(Rules.turn(day, B), S), B, 1f)
+        assertTrue(Rules.dayIsOver(h))
+        h = Rules.evening(h)
+        assertTrue(h.evening)
+        assertFalse("it still shows its face", h[W]!!.turned)
+        assertEquals(Hint.WHICH_ONE, Rules.hint(h))
+        assertEquals(W, Rules.inviting(h))
+        assertFalse("first the note, then their own", Rules.canHang(h))
+        h = Rules.turn(h, W)
+        assertEquals(Hint.WHAT_STILL_HAPPENS, Rules.hint(h))
+        assertNull(Rules.inviting(h))
+        assertTrue(Rules.canHang(h))
+        assertTrue(Rules.rub(h, W, 1f)[W]!!.rubbedInVain)
     }
 
     @Test
@@ -135,12 +152,15 @@ class RulesTest {
     @Test
     fun `help follows the person and then goes quiet`() {
         assertEquals(Hint.TURN_ONE, Rules.hint(day))
-        assertEquals(W, Rules.inviting(day))
+        assertEquals("a living note stirs first", B, Rules.inviting(day))
         var h = Rules.turn(day, W)
         assertEquals(Hint.TURN_OTHERS, Rules.hint(h))
         assertEquals(B, Rules.inviting(h))
         h = Rules.turn(h, B)
         assertEquals(Hint.TURN_LAST, Rules.hint(h))
+        assertEquals(S, Rules.inviting(h))
+        assertEquals("with only the pencil read there are still two", Hint.TURN_OTHERS, Rules.hint(Rules.turn(day, B)))
+        assertEquals("the note that is over is not asked for by day", Hint.PENCIL_LEFT, Rules.hint(Rules.turn(Rules.turn(day, B), S)))
         h = Rules.turn(h, S)
         assertEquals(Hint.PENCIL_LEFT, Rules.hint(h))
         h = Rules.rub(h, B, 1f)
