@@ -1,0 +1,149 @@
+package live.automateai.stillhere.core
+
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RulesTest {
+    private val day = Sample.home(LocalDate.of(2027, 2, 3))
+    private val W = Sample.WINDOW
+    private val B = Sample.BED
+    private val S = Sample.SHELF
+    private val spot = Spot(0.4f, 1.9f, -2.4f)
+
+    private fun walked(): Home {
+        var h = day
+        for (id in listOf(W, B, S)) h = Rules.turn(h, id)
+        return Rules.rub(h, B, 1f)
+    }
+
+    private fun evening() = Rules.evening(walked())
+
+    @Test
+    fun `ink never comes off`() {
+        var h = Rules.turn(day, W)
+        val before = h[W]!!
+        repeat(50) { h = Rules.rub(h, W, 1f) }
+        assertEquals(Mark.INK, h[W]!!.mark)
+        assertEquals(before.markDate, h[W]!!.markDate)
+        assertTrue(h[W]!!.rubbedInVain)
+    }
+
+    @Test
+    fun `a light brush over ink is not an attempt`() = assertFalse(Rules.rub(Rules.turn(day, W), W, 0.3f)[W]!!.rubbedInVain)
+
+    @Test
+    fun `pencil comes off only when most of it is rubbed`() {
+        val h = Rules.turn(day, B)
+        assertEquals(Mark.PENCIL, Rules.rub(h, B, 0.5f)[B]!!.mark)
+        val clean = Rules.rub(h, B, 0.75f)[B]!!
+        assertEquals(Mark.BLANK, clean.mark)
+        assertNull(clean.markDate)
+        assertTrue(clean.alive)
+    }
+
+    @Test
+    fun `nothing can be rubbed or inked through the front`() {
+        assertEquals(day, Rules.rub(day, B, 1f))
+        assertEquals(day, Rules.hold(day, B, 9000))
+    }
+
+    @Test
+    fun `two seconds turn pencil to ink and then it stays`() {
+        var h = Rules.turn(day, B)
+        assertEquals(Mark.PENCIL, Rules.hold(h, B, 1999)[B]!!.mark)
+        h = Rules.hold(h, B, 2000)
+        assertEquals(Mark.INK, h[B]!!.mark)
+        assertEquals(LocalDate.of(2027, 1, 23), h[B]!!.markDate)
+        assertEquals(Mark.INK, Rules.rub(h, B, 1f)[B]!!.mark)
+    }
+
+    @Test
+    fun `holding a blank back writes nothing`() = assertEquals(Mark.BLANK, Rules.hold(Rules.turn(day, S), S, 9000)[S]!!.mark)
+
+    @Test
+    fun `evening waits for every note and for the pencil`() {
+        var h = day
+        assertFalse(Rules.dayIsOver(h))
+        for (id in listOf(S, W)) h = Rules.turn(h, id)
+        assertFalse(Rules.dayIsOver(h))
+        h = Rules.turn(h, B)
+        assertFalse("the pencil is still there", Rules.dayIsOver(h))
+        assertSame(h, Rules.evening(h))
+        assertTrue(Rules.dayIsOver(Rules.rub(h, B, 1f)))
+        assertTrue("inking settles the doubt too", Rules.dayIsOver(Rules.hold(h, B, 2000)))
+    }
+
+    @Test
+    fun `any order of the three notes leads to evening`() {
+        for (order in listOf(listOf(W, B, S), listOf(W, S, B), listOf(B, W, S), listOf(B, S, W), listOf(S, W, B), listOf(S, B, W))) {
+            var h = day
+            for (id in order) {
+                h = Rules.turn(h, id)
+                if (id == B) h = Rules.rub(h, B, 1f)
+            }
+            assertTrue("$order", Rules.evening(h).evening)
+        }
+    }
+
+    @Test
+    fun `in the evening living notes face the room and the gone one keeps its back`() {
+        val h = evening()
+        assertFalse(h[B]!!.turned)
+        assertFalse(h[S]!!.turned)
+        assertTrue(h[W]!!.turned)
+        assertFalse("evening happens once", Rules.dayIsOver(h))
+    }
+
+    @Test
+    fun `an own note hangs only in the evening, where it was put`() {
+        assertSame(day, Rules.hang(day, "Pancakes", Rhythm.UNSAID, spot))
+        val n = Rules.hang(evening(), "  Pancakes \n with Dad ", Rhythm.UNSAID, spot).own.single()
+        assertEquals("Pancakes with Dad", n.title)
+        assertEquals(spot, n.spot)
+        assertTrue(n.alive)
+    }
+
+    @Test
+    fun `an empty note does not hang`() = assertTrue(Rules.hang(evening(), "   ", Rhythm.UNSAID, spot).own.isEmpty())
+
+    @Test
+    fun `there is room for six, and a taken down place is used again`() {
+        var h = evening()
+        repeat(9) { h = Rules.hang(h, "note $it", Rhythm.UNSAID, spot) }
+        assertEquals(6, h.own.size)
+        assertFalse(Rules.canHang(h))
+        h = Rules.takeDown(h, "own2")
+        assertNull(h["own2"])
+        h = Rules.hang(h, "again", Rhythm.UNSAID, spot)
+        assertEquals("again", h["own2"]!!.title)
+        assertEquals(6, h.own.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun `sample notes cannot be taken down`() = assertNotNull(Rules.takeDown(evening(), W)[W])
+
+    @Test
+    fun `help follows the person and then goes quiet`() {
+        assertEquals(Hint.TURN_ONE, Rules.hint(day))
+        assertEquals(W, Rules.inviting(day))
+        var h = Rules.turn(day, W)
+        assertEquals(Hint.TURN_OTHERS, Rules.hint(h))
+        assertEquals(B, Rules.inviting(h))
+        h = Rules.turn(h, B)
+        assertEquals(Hint.TURN_LAST, Rules.hint(h))
+        h = Rules.turn(h, S)
+        assertEquals(Hint.PENCIL_LEFT, Rules.hint(h))
+        h = Rules.rub(h, B, 1f)
+        assertNull(Rules.hint(h))
+        h = Rules.evening(h)
+        assertEquals(Hint.WHAT_STILL_HAPPENS, Rules.hint(h))
+        assertNull(Rules.inviting(h))
+        assertNull(Rules.hint(Rules.hang(h, "Pancakes", Rhythm.UNSAID, spot)))
+    }
+}

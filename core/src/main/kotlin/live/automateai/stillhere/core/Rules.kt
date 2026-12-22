@@ -1,0 +1,87 @@
+package live.automateai.stillhere.core
+
+/** The only ways a note can change. The app never decides a last time; every change here is a person's hand. */
+object Rules {
+    /** How much of the pencil has to come off before the rest goes with it. */
+    const val RUBBED_ENOUGH = 0.7f
+
+    /** How long a still press takes to turn pencil to ink. */
+    const val INK_HOLD_MS = 2000L
+
+    /** How many notes of their own a person can hang. */
+    const val MAX_OWN = 6
+
+    const val MAX_TITLE = 60
+
+    fun turn(home: Home, id: String): Home = home.change(id) { it.copy(turned = !it.turned, read = true) }
+
+    /** A finger or a mouse has rubbed [share] (0..1) of what is written on the back. */
+    fun rub(home: Home, id: String, share: Float): Home =
+        home.change(id) {
+            when {
+                !it.turned || share < RUBBED_ENOUGH -> it
+                it.mark == Mark.INK -> it.copy(rubbedInVain = true)
+                it.mark == Mark.PENCIL -> it.copy(mark = Mark.BLANK, markDate = null)
+                else -> it
+            }
+        }
+
+    /** Pencil held still turns to ink, for good. Ink and a blank back do not change. */
+    fun hold(home: Home, id: String, heldMs: Long): Home =
+        home.change(id) {
+            if (it.turned && it.mark == Mark.PENCIL && heldMs >= INK_HOLD_MS) it.copy(mark = Mark.INK) else it
+        }
+
+    fun canHang(home: Home): Boolean = home.evening && home.own.size < MAX_OWN
+
+    /** Hang a note of their own. Returns the same home when there is nothing to hang or no room left. */
+    fun hang(home: Home, title: String, rhythm: Rhythm, spot: Spot): Home {
+        val words = title.trim().replace(Regex("\\s+"), " ").take(MAX_TITLE)
+        if (words.isEmpty() || !canHang(home)) return home
+        val used = home.own.map { it.id }.toSet()
+        val id = (0 until MAX_OWN).map { "own$it" }.first { it !in used }
+        return home.copy(notes = home.notes + Note(id = id, title = words, rhythm = rhythm, own = true, spot = spot))
+    }
+
+    /** Only a note the person hung can be taken down. */
+    fun takeDown(home: Home, id: String): Home = home.copy(notes = home.notes.filterNot { it.id == id && it.own })
+
+    /**
+     * The day is over once every sample note has been read and nothing is left in pencil: the room has shown a last time,
+     * a doubt that was settled, and one that has not happened.
+     */
+    fun dayIsOver(home: Home): Boolean =
+        !home.evening && home.samples.all { it.read } && home.samples.none { it.mark == Mark.PENCIL }
+
+    /**
+     * Evening, for good. A separate step, so the last back can be read before the room changes. The living notes turn
+     * their faces back to the room: that is where the next time is written.
+     */
+    fun evening(home: Home): Home =
+        if (!dayIsOver(home)) home
+        else home.copy(evening = true, notes = home.notes.map { if (it.alive) it.copy(turned = false) else it })
+
+    /** The one line of help, or null when the room needs no words. */
+    fun hint(home: Home): Hint? {
+        if (home.evening) return if (home.own.isEmpty()) Hint.WHAT_STILL_HAPPENS else null
+        val unread = home.samples.count { !it.read }
+        return when {
+            unread == home.samples.size -> Hint.TURN_ONE
+            unread > 1 -> Hint.TURN_OTHERS
+            unread == 1 -> Hint.TURN_LAST
+            home.samples.any { it.mark == Mark.PENCIL } -> Hint.PENCIL_LEFT
+            else -> null
+        }
+    }
+
+    /** Which note should stir, so a person with only a mouse sees what can be touched. */
+    fun inviting(home: Home): String? = if (home.evening) null else home.samples.firstOrNull { !it.read }?.id
+}
+
+enum class Hint {
+    TURN_ONE,
+    TURN_OTHERS,
+    TURN_LAST,
+    PENCIL_LEFT,
+    WHAT_STILL_HAPPENS,
+}

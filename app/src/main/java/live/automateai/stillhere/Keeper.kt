@@ -1,0 +1,66 @@
+package live.automateai.stillhere
+
+import android.content.Context
+import android.util.AtomicFile
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.io.File
+import java.time.LocalDate
+import java.util.concurrent.Executors
+import live.automateai.stillhere.core.Home
+import live.automateai.stillhere.core.Paper
+import live.automateai.stillhere.core.Sample
+import live.automateai.stillhere.core.Spot
+
+/** Holds the home while the app runs, and writes it down after every change of it. */
+class Keeper(context: Context) {
+    private val file = File(context.filesDir, "home.txt")
+    private val disk = AtomicFile(file)
+    private val writer = Executors.newSingleThreadExecutor()
+
+    var home: Home by mutableStateOf(Sample.home(LocalDate.now()))
+        private set
+
+    /** A blank note held up to a place, before anything is written on it. Not kept: an empty note means nothing. */
+    var draft: Spot? by mutableStateOf(null)
+
+    /** The two lines on the wall are said once, on the first evening. */
+    var toldTonight = false
+
+    @Volatile var roomOpen = false
+
+    init {
+        val text = runCatching { disk.readFully().toString(Charsets.UTF_8) }.getOrNull()
+        val kept = text?.let(Paper::read)
+        if (text != null && kept == null) {
+            Log.w(TAG, "home.txt cannot be read; kept aside")
+            file.copyTo(File(file.parentFile, "home_unreadable.txt"), overwrite = true)
+        }
+        if (kept != null) home = kept
+        Log.i(TAG, "home: kept=${kept != null} evening=${home.evening} own=${home.own.map { it.title }}")
+        if (kept == null) write(home)
+    }
+
+    fun change(f: (Home) -> Home) {
+        val next = f(home)
+        if (next == home) return
+        home = next
+        write(next)
+    }
+
+    private fun write(h: Home) {
+        writer.execute {
+            val out = disk.startWrite()
+            try {
+                out.write(Paper.write(h).toByteArray())
+                disk.finishWrite(out)
+                Log.i(TAG, "written: evening=${h.evening} own=${h.own.size}")
+            } catch (e: java.io.IOException) {
+                disk.failWrite(out)
+                Log.e(TAG, "home.txt not written", e)
+            }
+        }
+    }
+}
