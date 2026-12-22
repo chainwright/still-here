@@ -17,7 +17,7 @@ network. Everything you write stays in the app's own folder.
 4. Turn the window note and try to rub the date out: hold the button and scrub. It is ink.
 5. Turn the bed note and scrub its date. It is pencil. Or press and hold for two seconds, and it becomes ink for good.
 6. Turn the third note. The room goes to evening.
-7. Click any empty place in the room. Click the line, type a sentence, for example `Sunday pancakes with Dad`, and click
+7. Click any empty place in the room. Click the line on the new note, type a sentence, for example `Sunday pancakes with Dad`, and click
    **Hang it**. The day is read from your words; circle another one if it is wrong. Your computer's keyboard works, and so
    does the small keyboard button that appears beside the line.
 8. Leave the app and open it again. Your note is where you put it.

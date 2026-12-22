@@ -36,7 +36,7 @@ object Rules {
 
     /** Hang a note of their own. Returns the same home when there is nothing to hang or no room left. */
     fun hang(home: Home, title: String, rhythm: Rhythm, spot: Spot): Home {
-        val words = title.trim().replace(Regex("\\s+"), " ").take(MAX_TITLE)
+        val words = title.trim().replace(Regex("\\s+"), " ").take(MAX_TITLE).replaceFirstChar { it.titlecase() }
         if (words.isEmpty() || !canHang(home)) return home
         val used = home.own.map { it.id }.toSet()
         val id = (0 until MAX_OWN).map { "own$it" }.first { it !in used }

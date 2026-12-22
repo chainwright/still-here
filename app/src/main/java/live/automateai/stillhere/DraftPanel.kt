@@ -26,15 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -62,20 +60,22 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
     var text by remember { mutableStateOf("") }
     var circled by remember { mutableStateOf<Rhythm?>(null) }
     val rhythm = circled ?: Hearing.rhythm(text)
-    val focus = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) {
-        delay(350)
-        runCatching { focus.requestFocus() }
-        delay(100)
-        keyboard?.show()
+    // Focus asked for in code draws a cursor, but in the emulator the computer's keys go on moving the camera until the
+    // line has really been clicked. So the line asks for the click and shows no cursor before it.
+    var clicked by remember { mutableStateOf(false) }
+    // A key pressed in the first moment after the click still goes to the camera, and sticks there. The words on the
+    // line change when it is really listening.
+    var writing by remember { mutableStateOf(false) }
+    LaunchedEffect(clicked) {
+        if (clicked) delay(1_000)
+        writing = clicked
     }
     fun hang() {
         if (text.isBlank()) return
         keeper.change { Rules.hang(it, text, rhythm, spot) }
         keeper.draft = null
     }
-    Sheet(lit = 0f, dark = 0f, fresh = true) {
+    Sheet(lit = 0f, dark = 0f) {
         BasicTextField(
             value = text,
             onValueChange = { new -> if ('\n' in new) hang() else text = new.take(Rules.MAX_TITLE) },
@@ -84,10 +84,10 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { hang() }),
             maxLines = 2,
-            modifier = Modifier.fillMaxWidth().height(88.dp).focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().height(88.dp).onFocusChanged { clicked = it.isFocused },
             decorationBox = { field ->
                 Box {
-                    if (text.isEmpty()) Text("Sunday pancakes", fontSize = 38.sp, lineHeight = 41.sp, fontFamily = Hand, color = Faint.copy(alpha = 0.45f))
+                    if (text.isEmpty()) Text(if (writing) "Sunday pancakes" else if (clicked) "" else "Click here to write", fontSize = 38.sp, lineHeight = 41.sp, fontFamily = Hand, color = Faint.copy(alpha = if (writing) 0.45f else 0.9f))
                     field()
                 }
             },
@@ -147,8 +147,8 @@ fun WallWords(keeper: Keeper) {
     LaunchedEffect(hint, home.evening, home.own.isEmpty(), keeper.draft == null) {
         line = null
         if (keeper.draft != null) {
-            delay(5_000)
-            line = "Type it, or click the small keyboard\nbeside the note."
+            delay(700)
+            line = "One thing that still happens here."
             return@LaunchedEffect
         }
         delay(400)

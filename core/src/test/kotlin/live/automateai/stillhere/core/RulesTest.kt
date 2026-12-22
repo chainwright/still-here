@@ -110,6 +110,9 @@ class RulesTest {
     }
 
     @Test
+    fun `a note begins with a capital`() = assertEquals("Sunday bath", Rules.hang(evening(), "sunday bath", Rhythm.UNSAID, spot).own.single().title)
+
+    @Test
     fun `an empty note does not hang`() = assertTrue(Rules.hang(evening(), "   ", Rhythm.UNSAID, spot).own.isEmpty())
 
     @Test
@@ -121,7 +124,7 @@ class RulesTest {
         h = Rules.takeDown(h, "own2")
         assertNull(h["own2"])
         h = Rules.hang(h, "again", Rhythm.UNSAID, spot)
-        assertEquals("again", h["own2"]!!.title)
+        assertEquals("Again", h["own2"]!!.title)
         assertEquals(6, h.own.map { it.id }.toSet().size)
     }
 
