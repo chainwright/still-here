@@ -62,6 +62,20 @@ private const val AIR_Z = -3f
 private const val AIR_SCALE = 11f
 private const val GLOW_AT = 3.35f
 
+private const val DUSK_AT = 4.2f
+
+/** Measured on the seams of the dark: a panel is exactly 0.4 mm per pixel, and these must meet. */
+private const val DUSK_M_PER_PX = 0.0004f
+private val DUSK_PX = IntSize(600, 600)
+
+/** Ahead, right, behind, left, above, below. Each looks at the person. */
+private class Wall(val x: Float, val y: Float, val z: Float, val pitch: Float, val yaw: Float)
+private val DUSK_WALLS =
+    listOf(
+        Wall(0f, 0f, -1f, 0f, 0f), Wall(1f, 0f, 0f, 0f, -90f), Wall(0f, 0f, 1f, 0f, 180f),
+        Wall(-1f, 0f, 0f, 0f, 90f), Wall(0f, 1f, 0f, 90f, 0f), Wall(0f, -1f, 0f, -90f, 0f),
+    )
+
 private const val NOT_YET = "Not yet."
 
 /** How far from the person a note of their own hangs. */
@@ -283,7 +297,11 @@ fun Room(keeper: Keeper) {
                     }
                     world.addChild(e)
                 }
-            panel("dusk", at(0f, 0f, 4.2f), 32f)
+            // The dark is all round the person: turn your head and there is no edge to it.
+            for ((i, w) in DUSK_WALLS.withIndex()) {
+                panel("dusk_$i", Vector3(w.x * DUSK_AT, Placing.EYE + w.y * DUSK_AT, w.z * DUSK_AT), 2 * DUSK_AT / (DUSK_PX.width * DUSK_M_PER_PX))
+                    ?.components?.get(TransformComponent::class.java)?.setEulerAngles(EulerAngles(w.pitch, w.yaw, 0f))
+            }
             panel("words", at(0f, 19f, 2.9f), 2.8f)
             panel("beacon", at(-31f, 3f, 3.2f), 3.4f)
             air = panel("air", Vector3(0f, Placing.EYE, AIR_Z), AIR_SCALE)
@@ -301,7 +319,7 @@ fun Room(keeper: Keeper) {
             ready = true
         },
         attachments = {
-            AttachmentPanel("dusk", IntSize(1600, 1000), CENTER) { Dusk(keeper.home.evening) }
+            for (i in DUSK_WALLS.indices) AttachmentPanel("dusk_$i", DUSK_PX, CENTER) { Dusk(keeper.home.evening) }
             AttachmentPanel("words", IntSize(1440, 420), CENTER) { WallWords(keeper) }
             AttachmentPanel("beacon", IntSize(800, 1000), CENTER) { Beacon(passing, keeper.home.evening) }
             AttachmentPanel("air", AIR_PX, CENTER) {

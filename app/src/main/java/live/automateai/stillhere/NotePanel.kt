@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -356,7 +357,7 @@ private suspend fun PointerInputScope.hands(keeper: Keeper, id: String, rubbing:
 @Composable
 fun Dusk(evening: Boolean) {
     val a by animateFloatAsState(if (evening) 0.62f else 0f, tween(2_600, delayMillis = 200), label = "dusk")
-    if (a > 0f) Box(Modifier.size(800.dp, 500.dp).background(Color(0xFF0B1020).copy(alpha = a)))
+    if (a > 0f) Box(Modifier.fillMaxSize().background(Color(0xFF0B1020).copy(alpha = a)))
 }
 
 @Composable
