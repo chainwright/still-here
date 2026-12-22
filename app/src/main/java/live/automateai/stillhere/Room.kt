@@ -48,7 +48,7 @@ private fun spot(v: Vector3) = Spot(v.x, v.y, v.z)
 /** The sample home is laid out for the emulator's bedroom: window on the left, bed ahead, shelves on the right. */
 private val SAMPLE_SPOTS =
     mapOf(
-        Sample.WINDOW to spot(at(-27.5f, 0f, 2.4f)),
+        Sample.WINDOW to spot(at(-26f, 0f, 2.4f)),
         Sample.BED to spot(at(0f, -15f, 2.4f)),
         Sample.SHELF to spot(at(24f, 2f, 2.4f)),
     )
@@ -165,6 +165,18 @@ fun Room(keeper: Keeper) {
         }
     }
     LaunchedEffect(root) { root?.let { anchor.settle(it) } }
+    LaunchedEffect(Unit) { // PROBE
+        try {
+            com.pico.spatial.sense.plane.PlaneTrackingManager.start()
+            delay(4000)
+            val all = com.pico.spatial.sense.plane.PlaneTrackingManager.loadAllAnchors()
+            Log.i(TAG, "PROBE planes ${all.size} state=${com.pico.spatial.sense.plane.PlaneTrackingManager.state}")
+            all.forEach { Log.i(TAG, "PROBE ${it.semantics} ${it.planeOrientation} ${it.transform.position} ${it.transform.rotation} ${it.boundingBoxSize}") }
+            com.pico.spatial.sense.mesh.MeshTrackingManager.start()
+            delay(3000)
+            Log.i(TAG, "PROBE mesh ${com.pico.spatial.sense.mesh.MeshTrackingManager.loadAllAnchors().size}")
+        } catch (e: Throwable) { Log.e(TAG, "PROBE", e) }
+    }
     val draftBody = remember { Body("draft") }
     LaunchedEffect(ready, keeper.draft) { if (ready) draftBody.hang(keeper.draft) }
     val glows = remember { HashMap<String, Entity>() }
@@ -184,6 +196,7 @@ fun Room(keeper: Keeper) {
             val world = Entity()
             if (world.components[TransformComponent::class.java] == null) world.components.set(TransformComponent())
             content.addEntity(world)
+            world.hide() // until it is back in its place
             rig.furnish(context, world)
             world.addChild(truck.entity)
             fun panel(id: String, where: Vector3, scale: Float): Entity? =

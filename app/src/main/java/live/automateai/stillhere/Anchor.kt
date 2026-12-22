@@ -13,6 +13,11 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Nothing is drawn at size zero. Switching the parent off instead leaves its panels off for good. */
+fun Entity.hide() = components[TransformComponent::class.java]?.setScaleVector(Vector3(0f, 0f, 0f))
+
+fun Entity.show() = components[TransformComponent::class.java]?.setScaleVector(Vector3(1f, 1f, 1f))
+
 /**
  * Keeps the notes in the room and not around the head. The system puts the origin of a stage wherever the person stands
  * when the app opens. So the first time, that origin is pinned to the real room, and every later time the whole home is
@@ -21,15 +26,18 @@ import kotlinx.coroutines.withTimeoutOrNull
 class Anchor(context: Context) {
     private val kept = context.getSharedPreferences("anchor", Context.MODE_PRIVATE)
 
-    /** Moves [world] to where it was. Without an anchor the notes stay around the person: worse, but nothing is lost. */
+    /** Moves [world] to where it was, and only then shows it. Without an anchor the notes stay around the person: worse, but nothing is lost. */
     suspend fun settle(world: Entity) {
         try {
             val id = kept.getString(ID, null)
-            if (id == null) pin() else restore(UUID.fromString(id), world)
+            if (id != null) restore(UUID.fromString(id), world)
+            world.show()
+            if (id == null) pin()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "anchor", e)
+            world.show()
         }
     }
 
@@ -63,6 +71,6 @@ class Anchor(context: Context) {
 
     private companion object {
         const val ID = "home"
-        const val WAIT_MS = 10_000L
+        const val WAIT_MS = 4_000L
     }
 }
