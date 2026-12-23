@@ -57,6 +57,12 @@ class Keeper(context: Context) {
     /** The truck has been and gone. */
     var truckCame by mutableStateOf(false)
 
+    /** He has only just gone, and the person is still turned to the window: the next words begin there. */
+    var fromWindow by mutableStateOf(false)
+
+    /** The room's words hang by the window for a moment, not straight ahead. */
+    var wordsByWindow by mutableStateOf(false)
+
     /** It is another Monday evening, and the truck has not been past yet since the room was opened. */
     var truckDue by mutableStateOf(false)
 

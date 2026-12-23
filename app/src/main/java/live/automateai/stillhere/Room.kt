@@ -3,15 +3,21 @@ package live.automateai.stillhere
 import android.util.Log
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import com.pico.spatial.core.ecs.AttachmentPanelComponent.Alignment.CENTER
@@ -26,6 +32,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
 import kotlinx.coroutines.delay
+import live.automateai.stillhere.core.Finding
 import live.automateai.stillhere.core.Mark
 import live.automateai.stillhere.core.Placing
 import live.automateai.stillhere.core.Rules
@@ -38,6 +45,12 @@ fun at(yawDeg: Float, pitchDeg: Float, dist: Float): Vector3 {
     val p = Math.toRadians(pitchDeg.toDouble())
     return Vector3((dist * sin(a)).toFloat(), (Placing.EYE + dist * tan(p)).toFloat(), (-dist * cos(a)).toFloat())
 }
+
+/** The room's words: how high, how far and how large they hang. */
+private const val WORDS_UP = 19f
+private const val WORDS_AT = 2.9f
+private const val WORDS_SCALE = 2.8f
+private val WORDS_PX = IntSize(1440, 420)
 
 /** Switched-off panels are neither drawn nor clickable. */
 fun Entity.enable(on: Boolean) {
@@ -198,6 +211,7 @@ fun Room(keeper: Keeper) {
         delay(2_200) // the ink is read first
         street.pass(root, lookOver = { keeper.wall = if (it) LOOK else null }, waved = { keeper.waved = true })
         keeper.waved = true
+        keeper.fromWindow = true
         keeper.truckCame = true
         delay(1_500)
         keeper.passing = false
@@ -294,8 +308,21 @@ fun Room(keeper: Keeper) {
     val truckHere = keeper.passing || keeper.truckDue
     val open = Rules.canHang(home) && keeper.lights >= 2 && keeper.fresh == null && !truckHere
     LaunchedEffect(ready, open) { if (ready) for (e in air) e.enable(open) }
+    val canHang by rememberUpdatedState(open)
+    fun hangAt(s: Spot) {
+        val hung = keeper.home.notes.mapNotNull { n -> (n.spot ?: SAMPLE_SPOTS[n.id])?.let { Placing.taken(it, HALF_W * sheet(n.id, it), HALF_H * sheet(n.id, it)) } }
+        keeper.draft = Placing.free(Placing.within(s), HALF_W, HALF_H, hung + WORDS)
+    }
     // An empty panel still takes the presses meant for what is behind it, so the street's light is only there with the truck.
     val streetLight = remember { ArrayList<Entity>() }
+    var words by remember { mutableStateOf<Entity?>(null) }
+    val wordsAt = home[Sample.WINDOW]?.spot?.takeIf { keeper.wordsByWindow }
+    LaunchedEffect(ready, words, wordsAt) {
+        words?.components?.get(TransformComponent::class.java)?.apply {
+            setPosition(at(wordsAt?.let(Finding::degrees) ?: 0f, WORDS_UP, WORDS_AT))
+            setEulerAngles(EulerAngles(0f, wordsAt?.let(Placing::yaw) ?: 0f, 0f))
+        }
+    }
     var curtain by remember { mutableStateOf<Entity?>(null) }
     var wallLight by remember { mutableStateOf<Entity?>(null) }
     LaunchedEffect(ready, curtain, street.cloth) {
@@ -332,7 +359,7 @@ fun Room(keeper: Keeper) {
                 panel("dusk_$i", Vector3(w.x * DUSK_AT, Placing.EYE + w.y * DUSK_AT, w.z * DUSK_AT), 2 * DUSK_AT / (DUSK_PX.width * DUSK_M_PER_PX))
                     ?.components?.get(TransformComponent::class.java)?.setEulerAngles(EulerAngles(w.pitch, w.yaw, 0f))
             }
-            panel("words", at(0f, 19f, 2.9f), 2.8f)
+            words = panel("words", at(0f, WORDS_UP, WORDS_AT), WORDS_SCALE)
             panel("curtain", at(-60f, 0f, 5f), 1f)?.let {
                 curtain = it
                 streetLight += it
@@ -361,15 +388,19 @@ fun Room(keeper: Keeper) {
         },
         attachments = {
             for (i in DUSK_WALLS.indices) AttachmentPanel("dusk_$i", DUSK_PX, CENTER) { Dusk(keeper.dark) }
-            AttachmentPanel("words", IntSize(1440, 420), CENTER) { WallWords(keeper) }
+            AttachmentPanel("words", WORDS_PX, CENTER) {
+                // The words are in front of an empty place, and they ask for one: a press on them is a press on the place.
+                Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                    detectTapGestures { p ->
+                        val facing = keeper.home[Sample.WINDOW]?.spot?.takeIf { keeper.wordsByWindow }?.let(Finding::degrees) ?: 0f
+                        if (canHang) hangAt(Placing.onWall(p.x, p.y, WORDS_PX.width, WORDS_PX.height, M_PER_PX * WORDS_SCALE, WORDS_AT, facing).let { it.copy(y = it.y + at(0f, WORDS_UP, WORDS_AT).y - Placing.EYE) })
+                    }
+                }) { WallWords(keeper) }
+            }
             AttachmentPanel("curtain", Curtain.PX, CENTER) { CurtainLight(street) }
             AttachmentPanel("wall_light", IntSize(1400, 1000), CENTER) { WallLight(street) }
             for ((side, facing) in AIR) AttachmentPanel("air_$side", AIR_PX, CENTER) {
-                Air(open, side) { p ->
-                    val clicked = Placing.within(Placing.onWall(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, AIR_AT, facing))
-                    val hung = keeper.home.notes.mapNotNull { n -> (n.spot ?: SAMPLE_SPOTS[n.id])?.let { Placing.taken(it, HALF_W * sheet(n.id, it), HALF_H * sheet(n.id, it)) } }
-                    keeper.draft = Placing.free(clicked, HALF_W, HALF_H, hung + WORDS)
-                }
+                Air(open, side) { p -> hangAt(Placing.onWall(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, AIR_AT, facing)) }
             }
             for (id in NOTE_IDS) {
                 AttachmentPanel("glow_$id", IntSize(1000, 800), CENTER) { Glow(keeper.dark && keeper.home[id]?.let(keeper::shines) == true) }

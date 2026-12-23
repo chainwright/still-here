@@ -169,6 +169,8 @@ private fun toggled(r: Rhythm, day: DayOfWeek): Rhythm {
     }
 }
 
+private const val ASK = "What still happens in your home?\nPick a place for it."
+
 /** Words of light on the wall. One line at a time, and none when the room needs no words. */
 @Composable
 fun WallWords(keeper: Keeper) {
@@ -182,6 +184,10 @@ fun WallWords(keeper: Keeper) {
             return@LaunchedEffect
         }
         line = null
+        if (keeper.wordsByWindow) {
+            delay(700) // they fade where they are
+            keeper.wordsByWindow = false
+        }
         if (keeper.fresh != null || keeper.passing) return@LaunchedEffect
         if (keeper.draft != null) {
             delay(700)
@@ -214,7 +220,18 @@ fun WallWords(keeper: Keeper) {
                 if (keeper.lights >= 2) {
                     // the back that has just been found in the dark is read, and settled, first
                     delay(if (home[Sample.WINDOW]?.mark == Mark.PENCIL) 25_000 else if (keeper.truckCame) 1_800 else return@LaunchedEffect)
-                    line = "What still happens in your home?\nPick a place for it."
+                    if (keeper.fromWindow) {
+                        // asked where the person is looking, and then where the empty places are
+                        keeper.fromWindow = false
+                        keeper.wordsByWindow = true
+                        line = ASK
+                        delay(6_500)
+                        line = null
+                        delay(800)
+                        keeper.wordsByWindow = false
+                        delay(100)
+                    }
+                    line = ASK
                 }
             null -> {}
         }
