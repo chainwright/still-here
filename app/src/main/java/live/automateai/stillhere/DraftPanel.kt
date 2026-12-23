@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -221,15 +222,16 @@ fun WallWords(keeper: Keeper) {
     val a by animateFloatAsState(if (line != null) 1f else 0f, tween(700), label = "words")
     if (a == 0f) return
     val dusk by animateFloatAsState(if (keeper.dark) 1f else 0f, tween(1_200), label = "dusk")
-    val light = dusk > 0.5f
     Column(Modifier.size(720.dp, 210.dp).semantics { liveRegion = LiveRegionMode.Polite }.graphicsLayer { alpha = a }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        // The wall can be any colour and in any light, so by day the words bring their own shade. In the dark they need none.
         Text(
             shown,
+            Modifier.background(Color(0xFF241A12).copy(alpha = 0.66f * (1f - dusk)), RoundedCornerShape(30.dp)).padding(horizontal = 30.dp, vertical = 12.dp),
             fontSize = 40.sp,
             lineHeight = 50.sp,
             textAlign = TextAlign.Center,
-            color = if (light) Color(0xFFFFE9C4) else Color(0xFF3A2C1E),
-            style = TextStyle(shadow = Shadow(if (light) Color(0xCC140E08) else Color(0xCCFFF6E6), Offset(0f, 0f), 12f)),
+            color = Color(0xFFFFE9C4),
+            style = TextStyle(shadow = Shadow(Color(0xCC140E08), Offset(0f, 0f), 12f)),
         )
     }
 }

@@ -17,7 +17,8 @@ network. Everything you write stays in the app's own folder.
 ## Try it in the PICO emulator, with a mouse
 
 1. Start the emulator and leave it in its default room, `bedroom_day`.
-2. `adb install still-here-release.apk`, then open **Still Here** from the launcher.
+2. Download `still-here-release.apk` from the latest release, `adb install still-here-release.apk`, then open **Still Here**
+   from the launcher. With PICO CLI: `pico-cli app install still-here-release.apk`, `pico-cli app launch live.automateai.stillhere`.
 3. Click the note on the bed to turn it over. The very first click may only wake the emulator window. Its date is
    pencil: hold the button and scrub it off.
 4. Turn the note on the right. Its back is blank. The room goes dark and says that one of the three has already happened
@@ -39,7 +40,7 @@ To begin again from the first morning: `adb shell pm clear live.automateai.still
 Every note can be read and used by name, through Android's accessibility tree. For example: "The last time Leo ran to wave: Dec 7,
 maybe. It is only pencil." with *turn it back*, *Rub the date out* and *Make it ink, for good*. With the app in a running
 emulator and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) installed, this walks through all of it and checks every
-answer, in about a minute and a half. It clears the app's data first.
+answer, in about two and a half minutes. It clears the app's data first.
 
 ```
 python3 tools/walk.py

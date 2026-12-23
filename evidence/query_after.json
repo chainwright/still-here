@@ -1,0 +1,77 @@
+{
+  "tool_name": "interact.query",
+  "tool_status": "SUCCESS",
+  "summary": "interact.query result.",
+  "data": {
+    "version": 4,
+    "package": "live.automateai.stillhere",
+    "revision": 1123350,
+    "partial": false,
+    "total": 5,
+    "controls": [
+      {
+        "node": "n_fUWatlECBFNGjL4se-J-AufE",
+        "name": "Leo waves at the garbage truck. This Monday. Its lamp is on.",
+        "role": "Button",
+        "actions": [
+          {
+            "id": 16,
+            "key": "click",
+            "label": "turn it over",
+            "parameters": {}
+          }
+        ],
+        "window": 461
+      },
+      {
+        "node": "n_E6B8GRkYtOWlWYcPwoS5JWUd",
+        "name": "One more chapter. Tonight, 8:00 pm. Its lamp is on.",
+        "role": "Button",
+        "actions": [
+          {
+            "id": 16,
+            "key": "click",
+            "label": "turn it over",
+            "parameters": {}
+          }
+        ],
+        "window": 465
+      },
+      {
+        "node": "n_E2V8or4810DQ_D-aD2Pip1se",
+        "name": "Mom's call. This Sunday, 7:50 pm. Its lamp is on.",
+        "role": "Button",
+        "actions": [
+          {
+            "id": 16,
+            "key": "click",
+            "label": "turn it over",
+            "parameters": {}
+          }
+        ],
+        "window": 469
+      }
+    ],
+    "content": [
+      {
+        "node": "n_19Wt7S_OhDCPfulvdhiy7hx6",
+        "name": "SpatialView",
+        "role": "SpatialView",
+        "window": 445
+      },
+      {
+        "node": "n_yTOsP9NHf_6TGQCZgtzixSnC",
+        "name": "A truck stops outside. Somebody waves.",
+        "role": "content",
+        "window": 453
+      }
+    ],
+    "operationId": "b365cf9c-0cde-498e-8d91-956efb5783fa"
+  },
+  "errors": [],
+  "resources": [],
+  "meta": {
+    "format": "json",
+    "truncated": false
+  }
+}

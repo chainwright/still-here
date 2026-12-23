@@ -1,0 +1,70 @@
+{
+  "tool_name": "interact.query",
+  "tool_status": "SUCCESS",
+  "summary": "interact.query result.",
+  "data": {
+    "version": 4,
+    "package": "live.automateai.stillhere",
+    "revision": 618981,
+    "partial": false,
+    "total": 8,
+    "controls": [],
+    "content": [
+      {
+        "node": "n_7zGyfNnf4ECNEOwqh1t8oruK",
+        "name": "SpatialView",
+        "role": "SpatialView",
+        "window": 416
+      },
+      {
+        "node": "n_layt-hVfQ0FXFwAlynzgYQ0W",
+        "name": "Turn a note over.",
+        "role": "TextView",
+        "window": 423
+      },
+      {
+        "node": "n_M1WyNNGkXI0HS4zsrkpdgtem",
+        "name": "Leo waves at the garbage truck",
+        "role": "TextView",
+        "window": 429
+      },
+      {
+        "node": "n_RtKrIke5SJOxBBAjTNQq7-G4",
+        "name": "every Monday, from this window",
+        "role": "TextView",
+        "window": 429
+      },
+      {
+        "node": "n_fxAOyAdlFMYa9NQ3ItFYcU23",
+        "name": "One more chapter",
+        "role": "TextView",
+        "window": 433
+      },
+      {
+        "node": "n_xht9lj1kbZcRbBSjH9jJkc_t",
+        "name": "every night, in this bed",
+        "role": "TextView",
+        "window": 433
+      },
+      {
+        "node": "n_piZQ6FmdR312wI2wCUL270hF",
+        "name": "Mom's call",
+        "role": "TextView",
+        "window": 437
+      },
+      {
+        "node": "n_ojYbs3UKkKl-djX9Yfz-0ABK",
+        "name": "every Sunday, 7:50 pm",
+        "role": "TextView",
+        "window": 437
+      }
+    ],
+    "operationId": "165eeeb6-c396-4119-82f2-e2f4bd56d277"
+  },
+  "errors": [],
+  "resources": [],
+  "meta": {
+    "format": "json",
+    "truncated": false
+  }
+}

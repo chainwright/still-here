@@ -49,7 +49,7 @@ private fun spot(v: Vector3) = Spot(v.x, v.y, v.z)
 /** The sample home is laid out for the emulator's bedroom: window on the left, bed ahead, shelves on the right. */
 private val SAMPLE_SPOTS =
     mapOf(
-        Sample.WINDOW to spot(at(-43.5f, 0f, 2.25f)), // by the curtain, and out of sight from where the person starts
+        Sample.WINDOW to spot(at(-46.5f, 0f, 2.25f)), // by the curtain, and out of sight from where the person starts
         Sample.BED to spot(at(0f, -12f, 2.9f)),
         Sample.SHELF to spot(at(25f, 1f, 2.5f)),
     )

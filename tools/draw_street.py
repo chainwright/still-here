@@ -50,4 +50,3 @@ R(82,196,134,214,6)                                               # cuff
 P([(80,164),(70,104),(86,80),(134,78),(150,102),(138,164)]); C(110,120,36); C(109,158,27)
 cap((86,100),(70,42),12,9.5); cap((103,90),(97,22),12.5,10); cap((121,90),(125,24),12.5,10); cap((137,102),(154,48),11.5,9); cap((86,140),(42,104),14,10)
 m=im.resize((AW,AH),Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.8)); z=np.zeros((AH,AW,4),np.uint8); z[...,3]=np.asarray(m); Image.fromarray(z).save(OUT+'street_arm.png',optimize=True)
-# preview: what a dark curtain looks like with it

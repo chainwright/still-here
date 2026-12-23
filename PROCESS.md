@@ -1,7 +1,7 @@
 # How the agent built this
 
-I didn't type the code. I said what I wanted and what felt wrong. An AI coding agent wrote the Kotlin, ran the app in the
-PICO emulator, recorded it, looked at the frames and went back to the code.
+I didn't type the code. I said what I wanted and what felt wrong. An AI coding agent, Claude Code, wrote the Kotlin with Claude
+Opus 5.5 and then Opus 5.6, ran the app in the PICO emulator, recorded it, looked at the frames and went back to the code.
 
 Tests cover the rules: what a note may become, when its next time is, how a sentence is read. They can't tell you that a
 note never turned. Only looking can.
@@ -30,6 +30,7 @@ In one round a second agent got the recording and the README, but not the code. 
 
 The first row is in the film, at 0:39. That agent, which never saw the code, wrote: "The notes do not turn.
 […] the words change between two neighbouring frames while the paper keeps its width to within a few pixels."
+More of what it wrote, and what came of it: [evidence/second_agent.md](evidence/second_agent.md).
 
 ## What PICO CLI caught
 
@@ -43,6 +44,9 @@ what a hand can do: turn it over, rub the date out, make it ink, take it down (`
 The agent uses the same names. `tools/walk.py` goes through the app from the first morning to a note of its own, closes
 it, opens it again and compares what the room says at every step. On its first run it closed the app while the new note
 was still showing its back, and it had to learn to wait for a note to turn round, like anybody else in the room.
+
+Before and after, as PICO CLI returned them: [query_before.json](evidence/query_before.json),
+[query_after.json](evidence/query_after.json). The last walk, line by line: [walk.log](evidence/walk.log).
 
 ## What two critics caught
 
