@@ -322,7 +322,7 @@ fun Room(keeper: Keeper) {
             AttachmentPanel("words", IntSize(1440, 420), CENTER) { WallWords(keeper) }
             AttachmentPanel("beacon", IntSize(800, 1000), CENTER) { Beacon(passing, keeper.home.evening) }
             AttachmentPanel("air", AIR_PX, CENTER) {
-                Air { p ->
+                Air(open) { p ->
                     val clicked = Placing.onPanel(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, Placing.EYE, AIR_Z).towards(OWN_Z)
                     val hung = keeper.home.notes.mapNotNull { it.spot ?: SAMPLE_SPOTS[it.id] }.map { Placing.taken(it, HALF_W, HALF_H) }
                     keeper.draft = Placing.free(clicked, HALF_W, HALF_H, hung + WORDS)

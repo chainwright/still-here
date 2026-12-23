@@ -33,6 +33,14 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -53,7 +61,14 @@ import live.automateai.stillhere.core.Sample
 
 /** The room itself can be clicked: that is where a note of your own goes. */
 @Composable
-fun Air(onPlace: (Offset) -> Unit) = Box(Modifier.size(600.dp, 500.dp).pointerInput(Unit) { detectTapGestures { onPlace(it) } })
+fun Air(open: Boolean, onPlace: (Offset) -> Unit) {
+    val middle = with(LocalDensity.current) { Offset(300.dp.toPx(), 250.dp.toPx()) }
+    val spoken = if (!open) Modifier else Modifier.semantics {
+        contentDescription = "An empty place in the room"
+        onClick("hang a note of your own here") { onPlace(middle); true }
+    }
+    Box(Modifier.size(600.dp, 500.dp).then(spoken).pointerInput(Unit) { detectTapGestures { onPlace(it) } })
+}
 
 /** A blank note, held up to the chosen place. One sentence; the day is heard in it, or circled by hand. */
 @Composable
@@ -95,7 +110,7 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { hang() }),
             maxLines = 2,
-            modifier = Modifier.fillMaxWidth().height(88.dp).onFocusChanged { clicked = it.isFocused },
+            modifier = Modifier.fillMaxWidth().height(88.dp).semantics { contentDescription = "One thing that still happens here" }.onFocusChanged { clicked = it.isFocused },
             decorationBox = { field ->
                 Box {
                     if (text.isEmpty()) Text(if (writing) "Sunday pancakes" else if (clicked) "" else "Write it here", fontSize = 38.sp, lineHeight = 41.sp, fontFamily = Hand, color = Faint.copy(alpha = if (writing) 0.45f else 0.9f))
@@ -110,6 +125,11 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
                 Box(
                     Modifier.size(40.dp)
                         .clickable { circled = toggled(rhythm, day) }
+                        .clearAndSetSemantics {
+                            contentDescription = day.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
+                            selected = on
+                            onClick(null) { circled = toggled(rhythm, day); true }
+                        }
                         .then(if (on) Modifier.border(2.dp, Pen, CircleShape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -119,7 +139,7 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
         }
         val next = Clock.say(rhythm, now)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(if (text.isBlank()) "" else next.day, fontSize = 22.sp, color = Faint)
+            Text(if (text.isBlank()) "" else oneTime(next.day), fontSize = 22.sp, color = Faint)
             val can = text.isNotBlank()
             Text(
                 if (can) "Hang it" else "Never mind",
@@ -201,7 +221,7 @@ fun WallWords(keeper: Keeper) {
     if (a == 0f) return
     val dusk by animateFloatAsState(if (home.evening) 1f else 0f, tween(1_200), label = "dusk")
     val light = dusk > 0.5f
-    Column(Modifier.size(720.dp, 210.dp).graphicsLayer { alpha = a }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.size(720.dp, 210.dp).semantics { liveRegion = LiveRegionMode.Polite }.graphicsLayer { alpha = a }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             shown,
             fontSize = 40.sp,

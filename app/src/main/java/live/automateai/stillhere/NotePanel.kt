@@ -57,6 +57,12 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -71,10 +77,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import live.automateai.stillhere.core.Clock
 import live.automateai.stillhere.core.Eraser
+import live.automateai.stillhere.core.Home
 import live.automateai.stillhere.core.Mark
 import live.automateai.stillhere.core.Note
 import live.automateai.stillhere.core.Rules
 import live.automateai.stillhere.core.Sample
+import live.automateai.stillhere.core.Voice
 
 val Hand = FontFamily(Font(R.font.caveat_bold))
 val Print = Color(0xFF2B2219)
@@ -216,10 +224,31 @@ fun NotePanel(keeper: Keeper, body: Body, now: ZonedDateTime) {
     val away = keeper.fresh != null && keeper.fresh != note.id
     val dark by animateFloatAsState(if (evening && drawn && !on) (if (note.turned) 0.2f else 0.42f) else if (away) 0.3f else 0f, tween(if (on || away) 900 else 2_600), label = "dark")
     val rubbing = remember(note.id) { Rubbing() }
-    Sheet(lit, dark, Modifier.pointerInput(note.id) { hands(keeper, note.id, rubbing) }, sheetOf(note)) {
+    val spoken = Modifier.clearAndSetSemantics { voice(keeper, note, Voice.note(note, evening, on, now)) }
+    Sheet(lit, dark, spoken.pointerInput(note.id) { hands(keeper, note.id, rubbing) }, sheetOf(note)) {
         if (body.backShows) Back(keeper, note, rubbing) else Front(note, lit, now)
     }
 }
+
+/** The same note without eyes or a steady hand: what it says, and everything a hand can do to it, by name. */
+private fun SemanticsPropertyReceiver.voice(keeper: Keeper, note: Note, words: String) {
+    fun act(name: String, f: (Home) -> Home) = CustomAccessibilityAction(name) { keeper.change(f); true }
+    contentDescription = words
+    onClick(if (note.turned) "turn it back" else "turn it over") { keeper.change { Rules.turn(it, note.id) }; true }
+    if (!note.turned) return
+    val hold = { h: Home -> Rules.hold(h, note.id, Rules.INK_HOLD_MS, LocalDate.now()) }
+    customActions = buildList {
+        if (note.mark == Mark.PENCIL) {
+            add(act("Rub the date out") { Rules.rub(it, note.id, 1f) })
+            add(act("Make it ink, for good", hold))
+        }
+        if (note.own && note.mark == Mark.BLANK) add(act("Write today in pencil", hold))
+        if (note.own) add(act("Take it down") { Rules.takeDown(it, note.id) })
+    }
+}
+
+/** "8:00 pm" goes to the next line whole. */
+fun oneTime(said: String) = said.replace(Regex(" (?=[ap]m$)"), "\u00A0")
 
 /** What a person wrote is in a hand. What the app works out, the next time, is in print. */
 @Composable
@@ -228,7 +257,7 @@ private fun Front(note: Note, lit: Float, now: ZonedDateTime) {
     Text(note.title, fontSize = size.sp, lineHeight = (size * 0.98f).sp, color = Pen, fontFamily = Hand)
     if (note.own || lit > 0.5f) {
         val t = Clock.say(note.rhythm, now)
-        Text(t.day, fontSize = 32.sp, lineHeight = 38.sp, color = Print, modifier = Modifier.padding(top = 12.dp))
+        Text(oneTime(t.day), fontSize = 32.sp, lineHeight = 38.sp, color = Print, modifier = Modifier.padding(top = 12.dp))
         // "in 5 days" is a calendar; a note only says when it is close
         if (t.left == "now" || "minute" in t.left) Text(t.left, fontSize = 26.sp, lineHeight = 32.sp, color = Faint)
     } else {
