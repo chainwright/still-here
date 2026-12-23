@@ -1,0 +1,10 @@
+Still Here
+Copyright 2026 Elite Product LLC
+
+The Gradle setup (wrapper, build scripts, version catalog, proguard file) began as the one in PICO-Spatial-SDK-Sample-SpatialVideo,
+Copyright 2026 PICO, Apache License 2.0, and was changed. The app's Kotlin code is our own.
+
+app/src/main/res/font/caveat_bold.ttf   Caveat, Copyright 2014 The Caveat Project Authors, SIL Open Font License 1.1,
+                                        see licenses/OFL-Caveat.txt
+app/src/main/assets/sounds/truck.mp3    cut from "City garbage truck, residential neighborhood" by freesound_community,
+                                        Pixabay Content License. Not covered by this repository's licence.

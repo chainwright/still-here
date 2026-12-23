@@ -53,3 +53,7 @@ How an AI agent built it, and what looking at the screen caught: [PROCESS.md](PR
 
 The truck is "City garbage truck, residential neighborhood" by freesound_community, Pixabay Content License. The
 handwriting is Caveat, SIL Open Font License 1.1.
+
+## Licence
+
+Apache License 2.0, see [LICENSE](LICENSE). What comes from others is listed in [NOTICE](NOTICE).
