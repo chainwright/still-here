@@ -42,18 +42,21 @@ Now a note says what is written on it, whether that is ink or pencil and whether
 what a hand can do: turn it over, rub the date out, make it ink, take it down (`dd9ce7b`).
 
 The agent uses the same names. `tools/walk.py` goes through the app from the first morning to a note of its own, closes
-it, opens it again and compares what the room says at every step. On its first run it closed the app while the new note
+it, opens it again and checks what the room says at every step. On its first run it closed the app while the new note
 was still showing its back, and it had to learn to wait for a note to turn round, like anybody else in the room.
 
-Before and after, as PICO CLI returned them: [query_before.json](evidence/query_before.json),
-[query_after.json](evidence/query_after.json). The last walk, line by line: [walk.txt](evidence/walk.txt).
+What PICO CLI returned: [query_before.json](evidence/query_before.json) on the first morning, before the change, and
+[query_after.json](evidence/query_after.json) on the first morning now, with one note turned over. The last walk, line by line: [walk.txt](evidence/walk.txt).
 
 ## What two critics caught
 
 Later two more agents judged the app, the page and the film as a jury would, each without seeing the other's
-notes. Both said the same thing: the three notes hung in one view, so nobody had a reason to turn round, and the best
-moment, the driver's shadow on the curtain, was only in the film. Now the note by the window hangs by the window, out of
-sight from where you start. The truck stops behind that curtain and waits for you.
+notes. Both saw that the three notes hung in one view, so there was nothing to turn round for. One added that the best
+moment, the truck's shadow on the curtain, was "in the film and on the cover but not in the app". Now the note by the window hangs by the window, out of
+sight from where you start, and the truck stops behind that curtain (`3c1bb48`).
+
+In the next round one of them wrote: "Today the app ignores your hand. Make it true." The hand was in our film, and the app
+didn't see it. Now it does. What both wrote: [evidence/critics.md](evidence/critics.md).
 
 ## What stayed with me
 

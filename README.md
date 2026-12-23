@@ -4,34 +4,43 @@ Three paper notes hang in a room, each where something happens. The front says w
 last time it happened: in ink, in pencil, or still blank.
 
 Pencil says *maybe*: it can be rubbed out, or held until it turns to ink. Ink does not come off. Nothing turns to ink
-until a person holds it. When the notes have been read, the room goes dark, and then the ones that are still alive light up,
+until a person holds it. When the two in front of you have been read and the pencil on one is settled, the room goes dark, and then the ones that are still alive light up,
 one at a time. The one that stays dark is by the window, and you have to turn to find it. Settle it, and a garbage truck stops
-outside: its shadow falls on the curtain, and the driver waits until you look before he waves.
+outside: its shadow falls on the curtain. The driver gives you about twenty seconds to look, and then he waves. Hold up an open
+hand and he sees it.
 
-Then you hang one of your own, on any side of you. The first one turns over by itself: there is already a line for the last time.
+Then you hang one of your own, ahead of you or to either side. The first one turns over by itself: there is already a line for the last time.
 The next morning the room is light again, and at six the lamps come back.
 
-A native app for PICO OS 6, written in Kotlin with the PICO Spatial SDK 6.3.4. It asks for no permissions and uses no
-network. Everything you write stays in the app's own folder.
+A native app for PICO OS 6, written in Kotlin with the PICO Spatial SDK 6.3.4. It asks for one permission, your
+hands, so that the driver can see you wave; without it everything else works. It uses no network. Everything you write stays in the app's own folder.
 
 ## Try it in the PICO emulator, with a mouse
 
-1. Start the emulator and leave it in its default room, `bedroom_day`.
-2. Download `still-here-release.apk` from the latest release, `adb install still-here-release.apk`, then open **Still Here**
-   from the launcher. With PICO CLI: `pico-cli app install still-here-release.apk`, `pico-cli app launch live.automateai.stillhere`.
-3. Click the note on the bed to turn it over. The very first click may only wake the emulator window. Its date is
-   pencil: hold the button and scrub it off.
-4. Turn the note on the right. Its back is blank. The room goes dark and says that one of the three has already happened
-   for the last time. Two lamps come on.
-5. The third note is by the window, on the left: drag with the right mouse button to look around (`W` `A` `S` `D` walk).
-   Turn it over. Its date is still pencil. Press and hold for two seconds to accept it, or rub it out.
-6. Turn the sound on and keep looking at the curtain. If you rubbed the date out, the lamp comes on when the driver waves.
-7. When the room asks, click an empty place, ahead or to either side. Click the line on the new note, type a sentence, for example
-   `Leo's cold feet, Sunday mornings`, and click **Hang it**. The day is read from your words; the ones it heard are circled, and a click puts them right. Your
-   computer's keyboard works, and so does the small keyboard button that appears beside the line.
-8. Take your hand off the mouse and watch your note.
+About four minutes, sound on. You need the PICO emulator, 6.3.0 or newer, and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli).
+Start the emulator and put it in the bedroom of our pictures. The notes fit its daylight twin, `bedroom_day`, as well.
+
+```
+pico-cli emulator config set background bedroom_night
+pico-cli app install still-here-release.apk      # from the latest release; or: adb install still-here-release.apk
+pico-cli app launch live.automateai.stillhere
+```
+
+The app asks once whether it may see your hands. Either answer is fine. If a click does nothing, click again: the first one may only wake the emulator's window.
+
+1. Click the note on the bed.
+2. Press on the date and scrub at once, left and right, until it's gone. (Held still for two seconds, it turns to ink for good.)
+3. Click the note on the right. The room goes dark, and in about ten seconds the first lamp comes on.
+4. Hold the right button and drag to the left until you see the window. Click the note by the window, then hold its date for two seconds.
+5. Keep looking at the curtain. In about ten seconds he waves. Press on the lit curtain to wave back.
+6. Turn back to the bed. When the room asks, click an empty place, click the line on the new note, and wait until it says "Sunday pancakes".
+7. Type something that still happens in your home, click **Hang it**, and take your hand off the mouse.
+8. Your note lights, turns over by itself and turns back. The day is read from your words; the ones it heard were circled, and a
+   click puts them right. The small keyboard button beside the line works too.
 9. Leave the app and open it again. Your note is where you put it. Turn it over: hold the empty line and today's date is
    written there in pencil. Or take the note down.
+
+If you rubbed the window's date out in step 4, its lamp comes on when the driver waves.
 
 To begin again from the first morning: `adb shell pm clear live.automateai.stillhere`.
 
@@ -39,8 +48,8 @@ To begin again from the first morning: `adb shell pm clear live.automateai.still
 
 Every note can be read and used by name, through Android's accessibility tree. For example: "The last time Leo ran to wave: Dec 7,
 maybe. It is only pencil." with *turn it back*, *Rub the date out* and *Make it ink, for good*. With the app in a running
-emulator and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) installed, this walks through all of it and checks every
-answer, in about three minutes. It clears the app's data first.
+emulator and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) installed, this walks through all of it and checks what the room
+says, in about three minutes. It needs Python 3 and `adb`, and it clears the app's data first.
 
 ```
 python3 tools/walk.py
@@ -48,7 +57,7 @@ python3 tools/walk.py
 
 ## Build
 
-JDK 17 and the Android SDK, platform 35.
+JDK 17 and the Android SDK, platform 35, with `ANDROID_HOME` set. On Windows it is `gradlew.bat`.
 
 ```
 ./gradlew :core:test                # the rules, the clock and the storage; no emulator

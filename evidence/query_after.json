@@ -5,13 +5,13 @@
   "data": {
     "version": 4,
     "package": "live.automateai.stillhere",
-    "revision": 1123350,
+    "revision": 7613771,
     "partial": false,
-    "total": 5,
+    "total": 4,
     "controls": [
       {
-        "node": "n_fUWatlECBFNGjL4se-J-AufE",
-        "name": "Leo waves at the garbage truck. This Monday. Its lamp is on.",
+        "node": "n_20UkkgcrJMR2Gbr7md1vjYKU",
+        "name": "Leo waves at the garbage truck. Every Monday, from this window.",
         "role": "Button",
         "actions": [
           {
@@ -21,25 +21,37 @@
             "parameters": {}
           }
         ],
-        "window": 461
+        "window": 2641
       },
       {
-        "node": "n_E6B8GRkYtOWlWYcPwoS5JWUd",
-        "name": "One more chapter. Tonight, 8:00 pm. Its lamp is on.",
+        "node": "n_Vyme7ptCZ6wXvTfQZabubBo6",
+        "name": "The last time Leo asked for one more: Dec 12, maybe. It is only pencil.",
         "role": "Button",
         "actions": [
           {
             "id": 16,
             "key": "click",
-            "label": "turn it over",
+            "label": "turn it back",
             "parameters": {}
+          },
+          {
+            "id": 2131296257,
+            "key": "rub_the_date_out",
+            "label": "Rub the date out",
+            "parameters": null
+          },
+          {
+            "id": 2131296258,
+            "key": "make_it_ink_for_good",
+            "label": "Make it ink, for good",
+            "parameters": null
           }
         ],
-        "window": 465
+        "window": 2645
       },
       {
-        "node": "n_E2V8or4810DQ_D-aD2Pip1se",
-        "name": "Mom's call. This Sunday, 7:50 pm. Its lamp is on.",
+        "node": "n_L9KP7WrCeZLwRJVgo6xLdYbX",
+        "name": "Mom's call. Every Sunday, 7:50 pm.",
         "role": "Button",
         "actions": [
           {
@@ -49,24 +61,18 @@
             "parameters": {}
           }
         ],
-        "window": 469
+        "window": 2649
       }
     ],
     "content": [
       {
-        "node": "n_19Wt7S_OhDCPfulvdhiy7hx6",
+        "node": "n_XsPbroBxOYIgviuO8XWnscwL",
         "name": "SpatialView",
         "role": "SpatialView",
-        "window": 445
-      },
-      {
-        "node": "n_yTOsP9NHf_6TGQCZgtzixSnC",
-        "name": "A truck stops outside. Somebody waves.",
-        "role": "content",
-        "window": 453
+        "window": 2625
       }
     ],
-    "operationId": "b365cf9c-0cde-498e-8d91-956efb5783fa"
+    "operationId": "a02ec880-e072-49bb-8040-a9058fd53191"
   },
   "errors": [],
   "resources": [],

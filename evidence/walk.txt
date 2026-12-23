@@ -15,6 +15,8 @@ The story: one of the three is over
 > Leo ran to wave: Make it ink, for good
   ok    The last time Leo ran to wave: Dec 7, in ink. He's seven now. It is dark.
   ok    A truck stops outside. Somebody waves.
+> A truck stops outside: wave back
+  ok    The driver has seen you. He waves again.
   ok    The last time Leo ran to wave: Dec 7, in ink. He's seven now. The truck still comes. It is dark.
 > the head: back to the bed
   ok    An empty place in the room
@@ -46,4 +48,4 @@ Another day: every date is rubbed out
   ok    Look to the window.
   ok    A truck stops outside. Somebody waves.
   ok    Leo waves at the garbage truck. This Monday. Its lamp is on.
-0 failed, 150 s
+0 failed, 186 s
