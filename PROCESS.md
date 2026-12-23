@@ -31,6 +31,19 @@ In one round a second agent got the recording and the README, but not the code. 
 The first row is in the film, at 0:31. That agent, which never saw the code, wrote: "The notes do not turn.
 […] the words change between two neighbouring frames while the paper keeps its width to within a few pixels."
 
+## What PICO CLI caught
+
+We asked PICO CLI what the room offers to somebody who can't see it (`pico-cli interact query`). It found seven lines of
+text and nothing to press. The words were ordinary text, so they could be read. Turning a note was our own gesture code,
+and only a hand or a mouse could reach it.
+
+Now a note says what is written on it, whether that is ink or pencil and whether its lamp is on. It also offers by name
+what a hand can do: turn it over, rub the date out, make it ink, take it down (`dd9ce7b`).
+
+The agent uses the same names. `tools/walk.py` goes through the app from the first morning to a note of its own, closes
+it, opens it again and compares what the room says at every step. On its first run it closed the app while the new note
+was still showing its back, and it had to learn to wait for a note to turn round, like anybody else in the room.
+
 ## What stayed with me
 
 The choosing. The agent proposed ideas, scenes and lines, and I turned most of them down. This is one I kept.

@@ -31,6 +31,17 @@ network. Everything you write stays in the app's own folder.
 
 To begin again from the first morning: `adb shell pm clear live.automateai.stillhere`.
 
+## Without a mouse
+
+Every note can be read and used by name, through Android's accessibility tree. For example: "The last time Leo asked for one more: Dec 11,
+maybe. It is only pencil." with *turn it back*, *Rub the date out* and *Make it ink, for good*. With the app in a running
+emulator and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) installed, this walks through all of it and checks every
+answer, in about a minute and a half. It clears the app's data first.
+
+```
+python3 tools/walk.py
+```
+
 ## Build
 
 JDK 17 and the Android SDK, platform 35.
