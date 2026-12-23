@@ -11,6 +11,7 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.concurrent.Executors
 import live.automateai.stillhere.core.Home
+import live.automateai.stillhere.core.Layout
 import live.automateai.stillhere.core.Mark
 import live.automateai.stillhere.core.Paper
 import live.automateai.stillhere.core.Rules
@@ -76,6 +77,9 @@ class Keeper(context: Context) {
         Log.i(TAG, "home: kept=${kept != null} evening=${home.evening} own=${home.own.map { it.title }}")
         if (kept == null) write(home)
     }
+
+    /** The sample notes go to the places that have been found for them. Without a bed in the room, the note says nothing of one. */
+    fun hangIn(found: Layout) = change { Sample.hangIn(it, found) }
 
     fun change(f: (Home) -> Home) {
         val next = f(home)

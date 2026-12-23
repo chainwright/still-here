@@ -97,7 +97,7 @@ private val WORDS = Placing.Taken(0f, 0.344f, 0.3f, 0.075f)
 private const val NOTE_SCALE = 2.4f
 
 /** The note by the window hangs farther away than the others, and is a larger sheet. */
-private fun sheet(id: String) = if (id == Sample.WINDOW) 1.6f else 1f
+private fun sheet(id: String, s: Spot?) = if (id == Sample.WINDOW && s != null) 1.6f * Placing.distance(s) / 4.2f else 1f
 
 /**
  * One pixel of a panel at scale 1, in metres. The SDK reports empty bounds for panels, so this is measured in the
@@ -134,7 +134,7 @@ class Body(val id: String) {
         shade?.enable(s != null)
         thread?.enable(s != null)
         if (s == null) return
-        val scale = NOTE_SCALE * sheet(id)
+        val scale = NOTE_SCALE * sheet(id, s)
         // The paper really turns in the room. Past edge-on the other side is drawn, so its writing is never mirrored.
         val t = if (backShows) turn.value - 180f else turn.value
         e.components[TransformComponent::class.java]?.apply {
@@ -152,7 +152,7 @@ class Body(val id: String) {
             // A turning sheet swings half its width backwards, and one panel cuts another where they cross. So the
             // shadow steps back along the line of sight, and grows by as much: to the eye it stays where it was.
             val swing = abs(sin(Math.toRadians((t + sway).toDouble()))).toFloat()
-            val k = 1.02f + (HALF_W + 0.04f) * sheet(id) * swing / Placing.distance(s)
+            val k = 1.02f + (HALF_W + 0.04f) * sheet(id, s) * swing / Placing.distance(s)
             setPosition(Vector3(s.x * k + 0.018f, Placing.EYE + (s.y - Placing.EYE) * k - 0.022f, s.z * k))
             setScaleVector(Vector3(scale * k * abs(cos(Math.toRadians((t + sway).toDouble()))).toFloat().coerceAtLeast(0.06f), scale * k, scale))
             setEulerAngles(EulerAngles(lean, Placing.yaw(s), roll))
@@ -171,6 +171,7 @@ fun Room(keeper: Keeper) {
     var ready by remember { mutableStateOf(false) }
     var root by remember { mutableStateOf<Entity?>(null) }
     val anchor = remember { Anchor(context.applicationContext) }
+    val finder = remember { Finder(context.applicationContext) }
 
     DisposableEffect(Unit) {
         keeper.roomOpen = true
@@ -268,7 +269,11 @@ fun Room(keeper: Keeper) {
             body.sway = 0f
         }
     }
-    LaunchedEffect(root) { root?.let { anchor.settle(it) } }
+    LaunchedEffect(root) {
+        val world = root ?: return@LaunchedEffect
+        anchor.settle(world) { finder.look(world, 7_000)?.also(keeper::hangIn)?.cloth }
+        anchor.cloth?.let { street.cloth = it }
+    }
     val draftBody = remember { Body("draft") }
     LaunchedEffect(ready, keeper.draft, keeper.leaving) {
         if (!ready) return@LaunchedEffect
@@ -282,7 +287,7 @@ fun Room(keeper: Keeper) {
             val n = home[id]
             val s = n?.spot ?: SAMPLE_SPOTS[id]
             e.enable(keeper.dark && n != null && keeper.shines(n) && s != null)
-            if (s != null) placeBehind(e, s, sheet(id))
+            if (s != null) placeBehind(e, s, sheet(id, s))
         }
     }
     val air = remember { ArrayList<Entity>() }
@@ -291,6 +296,19 @@ fun Room(keeper: Keeper) {
     LaunchedEffect(ready, open) { if (ready) for (e in air) e.enable(open) }
     // An empty panel still takes the presses meant for what is behind it, so the street's light is only there with the truck.
     val streetLight = remember { ArrayList<Entity>() }
+    var curtain by remember { mutableStateOf<Entity?>(null) }
+    var wallLight by remember { mutableStateOf<Entity?>(null) }
+    LaunchedEffect(ready, curtain, street.cloth) {
+        val c = street.cloth
+        val k = c.wide / (Curtain.PX.width * M_PER_PX)
+        curtain?.components?.get(TransformComponent::class.java)?.apply {
+            setPosition(Vector3(c.at.x, c.at.y, c.at.z))
+            setEulerAngles(EulerAngles(0f, c.yaw, 0f))
+            setScaleVector(Vector3(k, k, k))
+        }
+        // the light slides along the wall between the bed and the window, on whichever side that is
+        wallLight?.components?.get(TransformComponent::class.java)?.setPosition(at(if (c.at.x > 0) 24f else -24f, 2f, 4.6f))
+    }
     LaunchedEffect(ready, truckHere) { if (ready) for (e in streetLight) e.enable(truckHere) }
 
     SpatialView(
@@ -315,11 +333,14 @@ fun Room(keeper: Keeper) {
                     ?.components?.get(TransformComponent::class.java)?.setEulerAngles(EulerAngles(w.pitch, w.yaw, 0f))
             }
             panel("words", at(0f, 19f, 2.9f), 2.8f)
-            panel("curtain", Curtain.AT, Curtain.M_WIDE / (Curtain.PX.width * M_PER_PX))?.let {
-                it.components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(0f, 90f, 0f))
+            panel("curtain", at(-60f, 0f, 5f), 1f)?.let {
+                curtain = it
                 streetLight += it
             }
-            panel("wall_light", at(-24f, 2f, 4.6f), 4.2f)?.let { streetLight += it }
+            panel("wall_light", at(-24f, 2f, 4.6f), 4.2f)?.let {
+                wallLight = it
+                streetLight += it
+            }
             for ((side, facing) in AIR)
                 panel("air_$side", at(facing, 0f, AIR_AT), AIR_SCALE)?.let {
                     it.components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(0f, -facing, 0f))
@@ -346,7 +367,7 @@ fun Room(keeper: Keeper) {
             for ((side, facing) in AIR) AttachmentPanel("air_$side", AIR_PX, CENTER) {
                 Air(open, side) { p ->
                     val clicked = Placing.within(Placing.onWall(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, AIR_AT, facing))
-                    val hung = keeper.home.notes.mapNotNull { n -> (n.spot ?: SAMPLE_SPOTS[n.id])?.let { Placing.taken(it, HALF_W * sheet(n.id), HALF_H * sheet(n.id)) } }
+                    val hung = keeper.home.notes.mapNotNull { n -> (n.spot ?: SAMPLE_SPOTS[n.id])?.let { Placing.taken(it, HALF_W * sheet(n.id, it), HALF_H * sheet(n.id, it)) } }
                     keeper.draft = Placing.free(clicked, HALF_W, HALF_H, hung + WORDS)
                 }
             }

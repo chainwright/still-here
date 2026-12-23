@@ -54,6 +54,7 @@ import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
 import live.automateai.stillhere.core.Clock
 import live.automateai.stillhere.core.Hearing
+import live.automateai.stillhere.core.Finding
 import live.automateai.stillhere.core.Hint
 import live.automateai.stillhere.core.Rhythm
 import live.automateai.stillhere.core.Mark
@@ -207,7 +208,7 @@ fun WallWords(keeper: Keeper) {
                     delay(5_000)
                     line = "Which one?"
                     delay(7_000)
-                    line = "Look left,\nby the window."
+                    line = home[Sample.WINDOW]?.spot?.let(Finding::look) ?: "Look left,\nby the window."
                 }
             Hint.WHAT_STILL_HAPPENS ->
                 if (keeper.lights >= 2) {

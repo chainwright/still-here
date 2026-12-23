@@ -55,6 +55,8 @@ import com.pico.spatial.tracking.hmd.HMDTrackingProvider
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -64,16 +66,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import live.automateai.stillhere.core.Cloth
 import live.automateai.stillhere.core.Placing
 import live.automateai.stillhere.core.Spot
 import live.automateai.stillhere.core.Waving
 
-/** The curtain of the emulator's bedroom, measured from two places: its middle, its width and its height, in metres. */
 object Curtain {
-    val AT = Vector3(-5.5f, Placing.EYE + 0.61f, -3.06f)
-
-    /** The light on it is drawn a little larger than the cloth, because it fades towards its edges. */
-    const val M_WIDE = 3.12f
+    /** Where the light falls when the headset knows of no window: the curtain of the emulator's bedroom, as it is seen from the bed's end. */
+    val DRAWN = Cloth(Spot(-4.65f, Placing.EYE + 0.52f, -2.59f), 90f, 2.64f)
     val PX = IntSize(1350, 1286)
 }
 
@@ -83,6 +83,9 @@ object Curtain {
  * back, he sees it.
  */
 class Street(private val context: Context) {
+    /** The curtain, or the window, of the room the person is in. */
+    var cloth by mutableStateOf(Curtain.DRAWN)
+
     val truck = voice()
     private val horn = voice()
 
@@ -116,7 +119,7 @@ class Street(private val context: Context) {
     fun addTo(world: Entity) {
         world.addChild(truck)
         world.addChild(horn)
-        horn.moveTo(REST)
+        horn.moveTo(REST, cloth)
     }
 
     suspend fun pass(world: Entity?, lookOver: (Boolean) -> Unit, waved: () -> Unit) = coroutineScope {
@@ -130,7 +133,7 @@ class Street(private val context: Context) {
                 launch { light.animateTo(1f, tween(4_200)) }
                 launch {
                     delay(1_000)
-                    front.animateTo(REST, tween(5_200, easing = LinearOutSlowInEasing)) { truck.moveTo(value) }
+                    front.animateTo(REST, tween(5_200, easing = LinearOutSlowInEasing)) { truck.moveTo(value, cloth) }
                 }
             }
             standing = true
@@ -157,7 +160,7 @@ class Street(private val context: Context) {
             engine?.fade(0f, 1_500)
             horn.playAudio(goes) // the same engine, pulling away; it moves off with the shadow
             coroutineScope {
-                launch { front.animateTo(OUT_LEFT, tween(5_600, easing = FastOutLinearInEasing)) { horn.moveTo(value) } }
+                launch { front.animateTo(OUT_LEFT, tween(5_600, easing = FastOutLinearInEasing)) { horn.moveTo(value, cloth) } }
                 launch {
                     delay(3_800)
                     light.animateTo(0f, tween(2_600))
@@ -226,7 +229,7 @@ class Street(private val context: Context) {
         val head = HMDTrackingProvider()
         try {
             Log.i(TAG, "street: waiting, head ${head.supportState} ${head.start()}")
-            val window = world.place(Curtain.AT)
+            val window = world.place(cloth.at.let { Vector3(it.x, it.y, it.z) })
             val seen: suspend () -> Boolean = { withTimeoutOrNull(3_500) { head.dataFlow.first { it.hmdPose.sees(window) } } != null }
             if (seen()) return
             lookOver(true)
@@ -273,9 +276,12 @@ private fun voice() =
     }
 
 /** The cab is a little behind the front, and the street a little behind the cloth. */
-private fun Entity.moveTo(front: Float) {
-    val across = (front + 0.2f - 0.5f) * Curtain.M_WIDE
-    components[TransformComponent::class.java]?.setPosition(Vector3(Curtain.AT.x - 1.2f, Placing.EYE - 0.4f, Curtain.AT.z - across))
+private fun Entity.moveTo(front: Float, cloth: Cloth) {
+    val across = (front + 0.2f - 0.5f) * cloth.wide
+    val a = Math.toRadians(cloth.yaw.toDouble())
+    val s = sin(a).toFloat()
+    val c = cos(a).toFloat()
+    components[TransformComponent::class.java]?.setPosition(Vector3(cloth.at.x + c * across - s * 1.2f, Placing.EYE - 0.4f, cloth.at.z - s * across - c * 1.2f))
 }
 
 /** A point of the home, where it is after the home has been moved back onto its pin. */

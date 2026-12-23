@@ -33,6 +33,12 @@ object Placing {
 
     fun pitch(s: Spot): Float = Math.toDegrees(atan2((s.y - EYE).toDouble(), hypot(s.x, s.z).toDouble())).toFloat()
 
+    /** [yaw] degrees to the right of straight ahead, [pitch] degrees up, [away] metres from the person. */
+    fun sight(yaw: Float, pitch: Float, away: Float): Spot {
+        val a = Math.toRadians(yaw.toDouble())
+        return Spot((away * sin(a)).toFloat(), (EYE + away * kotlin.math.tan(Math.toRadians(pitch.toDouble()))).toFloat(), (-away * cos(a)).toFloat())
+    }
+
     fun distance(s: Spot): Float = sqrt(s.x * s.x + (s.y - EYE) * (s.y - EYE) + s.z * s.z)
 
     /** Something already in view: its middle and half its size, as seen from where the person stands (across in radians, up as a tangent). */

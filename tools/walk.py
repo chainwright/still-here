@@ -79,7 +79,8 @@ def adb(*args):
 def start(fresh):
     if fresh:
         adb("pm", "clear", APP)
-        adb("pm", "grant", APP, "com.picovr.permission.HAND_TRACKING")  # the question a person answers on the first launch
+        for asked in ("SPATIAL_DATA", "HAND_TRACKING"):  # the two questions a person answers on the first launch
+            adb("pm", "grant", APP, "com.picovr.permission." + asked)
     else:
         adb("am", "force-stop", APP)
     adb("am", "start", "-n", APP + "/.LaunchActivity")

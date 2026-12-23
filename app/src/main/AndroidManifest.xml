@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- One permission, and only to see an open hand held up while the truck is outside. No network, no microphone, no camera. -->
+    <!-- The shape of the room: only to find the curtain, the window and the bed, once, when the home is first hung.
+         The hands: only to see an open hand held up while the truck is outside. No network, no microphone, no camera. -->
+    <uses-permission android:name="com.picovr.permission.SPATIAL_DATA" />
     <uses-permission android:name="com.picovr.permission.HAND_TRACKING" />
 
     <application

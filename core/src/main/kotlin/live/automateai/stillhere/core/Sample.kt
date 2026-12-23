@@ -13,6 +13,20 @@ object Sample {
     /** The truck comes on Mondays, so the last wave was on one. */
     private val LAST_WAVE = LocalDate.of(2026, 12, 7)
 
+    /** The same home in the places found for it. The person's own notes stay where they hung them. */
+    fun hangIn(home: Home, found: Layout): Home =
+        home.copy(
+            notes =
+                home.notes.map {
+                    when (it.id) {
+                        WINDOW -> it.copy(spot = found.window)
+                        BED -> it.copy(spot = found.bed ?: Placing.sight(0f, -12f, 2.9f), saying = if (found.bed == null) "every night" else "every night, in this bed")
+                        SHELF -> it.copy(spot = found.shelf)
+                        else -> it
+                    }
+                }
+        )
+
     fun home(today: LocalDate): Home =
         Home(
             seededOn = today,

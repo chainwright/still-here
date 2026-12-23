@@ -12,6 +12,8 @@ import com.pico.spatial.sense.world.WorldTrackingResult
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
+import live.automateai.stillhere.core.Cloth
+import live.automateai.stillhere.core.Spot
 
 /** Nothing is drawn at size zero. Switching the parent off instead leaves its panels off for good. */
 fun Entity.hide() = components[TransformComponent::class.java]?.setScaleVector(Vector3(0f, 0f, 0f))
@@ -26,11 +28,20 @@ fun Entity.show() = components[TransformComponent::class.java]?.setScaleVector(V
 class Anchor(context: Context) {
     private val kept = context.getSharedPreferences("anchor", Context.MODE_PRIVATE)
 
-    /** Moves [world] to where it was, and only then shows it. Without an anchor the notes stay around the person: worse, but nothing is lost. */
-    suspend fun settle(world: Entity) {
+    /** The cloth that was found when the home was pinned. */
+    var cloth: Cloth?
+        get() = kept.getString(CLOTH, null)?.split(" ")?.map { it.toFloat() }?.let { (x, y, z, yaw, wide) -> Cloth(Spot(x, y, z), yaw, wide) }
+        private set(c) = kept.edit().putString(CLOTH, c?.run { "${at.x} ${at.y} ${at.z} $yaw $wide" }).apply()
+
+    /**
+     * Moves [world] to where it was, and only then shows it. Without an anchor the notes stay around the person: worse, but nothing is lost.
+     * A home that is about to be pinned is first fitted to the room by [find].
+     */
+    suspend fun settle(world: Entity, find: suspend () -> Cloth?) {
         try {
             val id = kept.getString(ID, null)
             val lost = id != null && restore(UUID.fromString(id), world)
+            if (id == null || lost) find()?.let { cloth = it }
             world.show()
             // A headset that was restarted may have forgotten the pin. The notes then hang around the person, and are pinned there.
             if (id == null || lost) pin()
@@ -78,6 +89,7 @@ class Anchor(context: Context) {
 
     private companion object {
         const val ID = "home"
+        const val CLOTH = "cloth"
         const val NOT_FOUND = -7
         const val WAIT_MS = 4_000L
     }

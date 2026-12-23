@@ -27,11 +27,13 @@ const val ROOM = "room"
 class LaunchActivity : SpatialLaunchActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // For one thing only: so that the driver can see a person wave back. Everything works without it, so it is asked once.
+        // The shape of the room, so that the notes find the window and the bed; the hands, so that the driver can see a person
+        // wave back. Everything works without them, so each is asked for once.
         val asked = getSharedPreferences("asked", MODE_PRIVATE)
-        if (checkSelfPermission(HANDS) == PackageManager.PERMISSION_GRANTED || asked.getBoolean(HANDS, false)) return
-        asked.edit().putBoolean(HANDS, true).apply()
-        requestPermissions(arrayOf(HANDS), 1)
+        val wanted = listOf(ROOM_SHAPE, HANDS).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED && !asked.getBoolean(it, false) }
+        if (wanted.isEmpty()) return
+        asked.edit().apply { for (p in wanted) putBoolean(p, true) }.apply()
+        requestPermissions(wanted.toTypedArray(), 1)
     }
 }
 
