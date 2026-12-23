@@ -47,6 +47,8 @@ JDK 17 and the Android SDK, platform 35.
 `app` has two variants. `app` is the one to install. `film` adds equipment for scripted takes (a stand-in room, commands
 over adb, and a hand drawn from the tracked joints, because the emulator tracks a hand and shows none). None of that is in `app`.
 
+How an AI agent built it, and what looking at the screen caught: [PROCESS.md](PROCESS.md).
+
 ## Sound and type
 
 The truck is "City garbage truck, residential neighborhood" by freesound_community, Pixabay Content License. The
