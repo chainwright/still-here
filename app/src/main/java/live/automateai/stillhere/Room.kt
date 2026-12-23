@@ -57,10 +57,11 @@ private val SAMPLE_SPOTS =
 private val OWN_IDS = (0 until Rules.MAX_OWN).map { "own$it" }
 private val NOTE_IDS = SAMPLE_SPOTS.keys.toList() + OWN_IDS
 
-// Depths, nearest first: notes 2.3 to 2.9 m (the one by the window 4.2), the words, the clickable air behind every note, the glow, the dusk.
-private const val AIR_AT = 3.6f
-private const val AIR_SCALE = 13.2f
-private const val GLOW_AT = 3.9f
+// Depths, nearest first: notes 2.3 to 2.9 m (the one by the window 4.2), the clickable air, the glow, the dusk.
+// The air has to be farther than the farthest note: a panel that is nearer takes the press meant for the paper.
+private val AIR_AT = SAMPLE_SPOTS.values.maxOf(Placing::distance) + 0.2f
+private val AIR_SCALE = AIR_AT * 11f / 3f // the three sheets of air meet at the corners
+private val GLOW_AT = AIR_AT + 0.3f
 
 /** Behind the curtain, so the light on the cloth lies over the dark. */
 private const val DUSK_AT = 6f
@@ -285,8 +286,12 @@ fun Room(keeper: Keeper) {
         }
     }
     val air = remember { ArrayList<Entity>() }
-    val open = Rules.canHang(home) && keeper.lights >= 2 && keeper.fresh == null && !keeper.passing
+    val truckHere = keeper.passing || keeper.truckDue
+    val open = Rules.canHang(home) && keeper.lights >= 2 && keeper.fresh == null && !truckHere
     LaunchedEffect(ready, open) { if (ready) for (e in air) e.enable(open) }
+    // An empty panel still takes the presses meant for what is behind it, so the street's light is only there with the truck.
+    val streetLight = remember { ArrayList<Entity>() }
+    LaunchedEffect(ready, truckHere) { if (ready) for (e in streetLight) e.enable(truckHere) }
 
     SpatialView(
         initial = { content, attachments ->
@@ -310,8 +315,11 @@ fun Room(keeper: Keeper) {
                     ?.components?.get(TransformComponent::class.java)?.setEulerAngles(EulerAngles(w.pitch, w.yaw, 0f))
             }
             panel("words", at(0f, 19f, 2.9f), 2.8f)
-            panel("curtain", Curtain.AT, Curtain.M_WIDE / (Curtain.PX.width * M_PER_PX))?.components?.get(TransformComponent::class.java)?.setEulerAngles(EulerAngles(0f, 90f, 0f))
-            panel("wall_light", at(-24f, 2f, 4.6f), 4.2f)
+            panel("curtain", Curtain.AT, Curtain.M_WIDE / (Curtain.PX.width * M_PER_PX))?.let {
+                it.components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(0f, 90f, 0f))
+                streetLight += it
+            }
+            panel("wall_light", at(-24f, 2f, 4.6f), 4.2f)?.let { streetLight += it }
             for ((side, facing) in AIR)
                 panel("air_$side", at(facing, 0f, AIR_AT), AIR_SCALE)?.let {
                     it.components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(0f, -facing, 0f))
