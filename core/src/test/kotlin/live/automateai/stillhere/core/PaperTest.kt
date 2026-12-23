@@ -29,7 +29,7 @@ class PaperTest {
     @Test
     fun `the dates stay where they were on the first launch`() {
         val kept = Paper.read(Paper.write(day))!!
-        assertEquals(LocalDate.of(2026, 11, 16), kept[Sample.WINDOW]!!.markDate)
+        assertEquals(LocalDate.of(2026, 12, 14), kept[Sample.WINDOW]!!.markDate)
         assertEquals(DayOfWeek.MONDAY, kept[Sample.WINDOW]!!.markDate!!.dayOfWeek)
     }
 

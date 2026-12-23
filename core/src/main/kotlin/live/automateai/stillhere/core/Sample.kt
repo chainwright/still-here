@@ -24,7 +24,7 @@ object Sample {
                         prompt = "The last time Leo ran to wave",
                         mark = Mark.INK,
                         // The truck comes on Mondays, so the last wave was on one.
-                        markDate = today.minusWeeks(11).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
+                        markDate = today.minusWeeks(7).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
                         after = "He's seven now.",
                     ),
                     Note(

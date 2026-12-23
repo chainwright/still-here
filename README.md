@@ -42,7 +42,7 @@ JDK 17 and the Android SDK, platform 35.
 | `app` | The room: panels, entities, light and sound. |
 
 `app` has two variants. `app` is the one to install. `film` adds equipment for scripted takes (a stand-in room, commands
-over adb, a light at the fingertips). None of that is in `app`.
+over adb, and a hand drawn from the tracked joints, because the emulator tracks a hand and shows none). None of that is in `app`.
 
 ## Sound and type
 
