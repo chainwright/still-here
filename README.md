@@ -31,7 +31,7 @@ The app asks once whether it may see your hands. Either answer is fine. If a cli
 1. Click the note on the bed.
 2. Press on the date and scrub at once, left and right, until it's gone. (Held still for two seconds, it turns to ink for good.)
 3. Click the note on the right. The room goes dark, and in about ten seconds the first lamp comes on.
-4. Hold the right button and drag to the left until you see the window. Click the note by the window, then hold its date for two seconds.
+4. Hold the right button and drag to the left until the whole window is in view. Click the note by the window, then hold its date for two seconds.
 5. Keep looking at the curtain. In about ten seconds he waves. Press on the lit curtain to wave back.
 6. Turn back to the bed. When the room asks, click an empty place, click the line on the new note, and wait until it says "Sunday pancakes".
 7. Type something that still happens in your home, click **Hang it**, and take your hand off the mouse.
