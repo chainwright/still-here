@@ -12,13 +12,13 @@ hand and he sees it.
 Then you hang one of your own, ahead of you or to either side. The first one turns over by itself: there is already a line for the last time.
 The next morning the room is light again, and at six the lamps come back.
 
-A native app for PICO OS 6, written in Kotlin with the PICO Spatial SDK 6.3.4. It asks for one permission, your
-hands, so that the driver can see you wave; without it everything else works. It uses no network. Everything you write stays in the app's own folder.
+A native app for PICO OS 6, written in Kotlin with the PICO Spatial SDK 6.3.4. It asks for two permissions: your
+hands, so that the driver can see you wave, and the shape of the room, so that the notes find the window and the bed. It works without them. It uses no network. Everything you write stays in the app's own folder.
 
 ## Try it in the PICO emulator, with a mouse
 
 About four minutes, sound on. You need the PICO emulator, 6.3.0 or newer, and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli).
-Start the emulator and put it in the bedroom of our pictures. The notes fit its daylight twin, `bedroom_day`, as well.
+Start the emulator and put it in the bedroom of our pictures. Its living room will do as well: the notes look for the window themselves.
 
 ```
 pico-cli emulator config set background bedroom_night
@@ -26,7 +26,7 @@ pico-cli app install still-here-release.apk      # from the latest release; or: 
 pico-cli app launch live.automateai.stillhere
 ```
 
-The app asks once whether it may see your hands. Either answer is fine. If a click does nothing, click again: the first one may only wake the emulator's window.
+The app asks two things, once: your hands, so that the driver can see you wave, and the shape of the room, so that the notes find the window and the bed. It works without either. If a click does nothing, click again: the first one may only wake the emulator's window.
 
 1. Click the note on the bed.
 2. Press on the date and scrub at once, left and right, until it's gone. (Held still for two seconds, it turns to ink for good.)
@@ -41,6 +41,8 @@ The app asks once whether it may see your hands. Either answer is fine. If a cli
    written there in pencil. Or take the note down.
 
 If you rubbed the window's date out in step 4, its lamp comes on when the driver waves.
+
+To see the same truck behind another window, put the emulator in `livingroom_night`, clear the app and start it again.
 
 To begin again from the first morning: `adb shell pm clear live.automateai.stillhere`.
 

@@ -27,6 +27,7 @@ In one round a second agent got the recording and the README, but not the code. 
 | "Not yet." stayed on the wall, and the truck's light passed at night | Each worked alone. They failed in the order a person does things | `8128aeb` |
 | Turning your head showed the edge of the dark | The dark was in front of you. It is all round you now | `a58b134` |
 | The whole walk by name passed, and with a mouse the date by the window couldn't be held | The clickable air hung nearer than that one note and took the press. A name goes straight to the note; a mouse has to get there | `80468d6` |
+| In the living room the note said "in this bed" in front of a television | The home had been laid out for one bedroom. Now the headset is asked where the curtain and the bed are, and [what it answered](core/src/test/resources) is in the tests | `3d4106f` |
 | "Hold to make it ink", and nobody ever did | Leo's date was already ink. Now it stays pencil until a hand holds it | `9ecb80c` |
 
 The first row is in the film, at 0:42. That agent, which never saw the code, wrote: "The notes do not turn.

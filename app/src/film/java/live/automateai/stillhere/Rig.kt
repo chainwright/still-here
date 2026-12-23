@@ -41,7 +41,9 @@ class Rig(private val keeper: Keeper) {
             override fun onReceive(c: Context?, i: Intent?) {
                 Log.i(TAG, "film: ${i?.action}")
                 when (i?.action) {
-                    RESET -> keeper.change { Sample.home(i.getStringExtra("day")?.let(LocalDate::parse) ?: LocalDate.now()) } // the day the film is set on
+                    RESET -> keeper.change { now -> // the day the film is set on, in the places already found
+                        Sample.home(i.getStringExtra("day")?.let(LocalDate::parse) ?: LocalDate.now()).run { copy(notes = notes.map { n -> now[n.id]?.let { n.copy(spot = it.spot, saying = it.saying) } ?: n }) }
+                    }
                     HANG -> {
                         val text = i.getStringExtra("text").orEmpty()
                         keeper.change { Rules.hang(it, text, Hearing.rhythm(text), Spot(0.5f, 1.9f, -2.4f)) }
