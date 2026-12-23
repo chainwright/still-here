@@ -48,4 +48,4 @@ Another day: every date is rubbed out
   ok    Look to the window.
   ok    A truck stops outside. Somebody waves.
   ok    Leo waves at the garbage truck. This Monday. Its lamp is on.
-0 failed, 157 s
+0 failed, 156 s

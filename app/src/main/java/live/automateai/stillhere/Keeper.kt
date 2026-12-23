@@ -66,7 +66,8 @@ class Keeper(context: Context) {
     /** It is another Monday evening, and the truck has not been past yet since the room was opened. */
     var truckDue by mutableStateOf(false)
 
-    @Volatile var roomOpen = false
+    /** The person is in the room. Nothing happens at the window while they are away. */
+    var roomOpen by mutableStateOf(false)
 
     /** The room opens, perhaps days after the app was started: the headset may have kept it in memory since then. */
     fun open() {

@@ -196,7 +196,7 @@ fun Room(keeper: Keeper) {
             if (e == Lifecycle.Event.ON_START) keeper.open()
             if (e == Lifecycle.Event.ON_STOP) {
                 keeper.roomOpen = false
-                street.truck.stopAllAudio()
+                if (keeper.passing) keeper.wall = null
             }
         }
         owner.lifecycle.addObserver(watch)
@@ -221,8 +221,8 @@ fun Room(keeper: Keeper) {
     }
     // The note by the window has been settled, for good or for now: the truck still comes.
     val settled = keeper.dark && keeper.lights >= 2 && home[Sample.WINDOW]?.mark != Mark.PENCIL
-    LaunchedEffect(settled, ready) {
-        if (!settled || !ready || keeper.truckCame) return@LaunchedEffect
+    LaunchedEffect(settled, ready, keeper.roomOpen) {
+        if (!settled || !ready || keeper.truckCame || !keeper.roomOpen) return@LaunchedEffect
         keeper.passing = true
         delay(2_200) // the ink is read first
         street.pass(root, lookOver = { keeper.wall = if (it) LOOK else null }, waved = { keeper.waved = true })
@@ -233,8 +233,8 @@ fun Room(keeper: Keeper) {
         keeper.passing = false
     }
     // Every other Monday evening he comes by himself, and the room asks for nothing.
-    LaunchedEffect(ready, keeper.truckDue) {
-        if (!ready || !keeper.truckDue) return@LaunchedEffect
+    LaunchedEffect(ready, keeper.truckDue, keeper.roomOpen) {
+        if (!ready || !keeper.truckDue || !keeper.roomOpen) return@LaunchedEffect
         delay(6_000)
         street.pass(root, lookOver = {}, waved = {})
         keeper.truckDue = false

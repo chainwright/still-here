@@ -124,8 +124,15 @@ class Street(private val context: Context) {
 
     suspend fun pass(world: Entity?, lookOver: (Boolean) -> Unit, waved: () -> Unit) = coroutineScope {
         val hands = launch { watchHands() }
+        var gone = false
         try {
             answered = false
+            // If the person left while he was here, he comes again from the start.
+            light.snapTo(0f)
+            front.snapTo(OUT_RIGHT)
+            raised.snapTo(0f)
+            lean.snapTo(0f)
+            beam.snapTo(1f)
             val (comes, honks, goes) = withContext(Dispatchers.IO) { listOf("truck_comes", "two_honks", "truck_goes").map(::load) }
             val honk = withContext(Dispatchers.IO) { load("one_honk") }
             val engine = truck.playAudio(comes)
@@ -166,6 +173,7 @@ class Street(private val context: Context) {
                     light.animateTo(0f, tween(2_600))
                 }
             }
+            gone = true
         } catch (e: IllegalStateException) {
             Log.e(TAG, "street", e) // a silent street is not a reason to stop the evening
             waved()
@@ -174,6 +182,7 @@ class Street(private val context: Context) {
             standing = false
             handUp = false
             truck.stopAllAudio()
+            if (!gone) horn.stopAllAudio() // otherwise he is still heard driving away
         }
     }
 
