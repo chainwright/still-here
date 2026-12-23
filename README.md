@@ -78,8 +78,8 @@ How an AI agent built it, and what looking at the screen caught: [PROCESS.md](PR
 
 ## Sound, shadow and type
 
-The truck is "Truck maneuvering and unloading" by Joseph Sardin and the horn is from "Bus horns" by Joseph Sardin and Axeline T.,
-both BigSoundBank, CC0. The truck, the arm and the light on the curtain are drawn by `tools/draw_street.py`. The
+The truck's engine is "Idling Truck" by n_audioman (freesound.org/s/294451, CC BY 4.0, edited) with "Truck maneuvering and
+unloading" by Joseph Sardin under it, and the horn is from "Bus horns" by Joseph Sardin and Axeline T., both BigSoundBank, CC0. The truck, the arm and the light on the curtain are drawn by `tools/draw_street.py`. The
 handwriting is Caveat, SIL Open Font License 1.1.
 
 ## Licence
