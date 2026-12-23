@@ -4,7 +4,7 @@ Three paper notes hang in a room, each where something happens. The front says w
 last time it happened: in ink, in pencil, or still blank.
 
 Pencil says *maybe*: it can be rubbed out, or held until it turns to ink. Ink does not come off. Nothing turns to ink
-until a person holds it. When the two in front of you have been read and the pencil on one is settled, the room goes dark, and then the ones that are still alive light up,
+until a person makes it. When the two in front of you have been read and the pencil on one is settled, the room goes dark, and then the ones that are still alive light up,
 one at a time. The one that stays dark is by the window, and you have to turn to find it. Settle it, and a garbage truck stops
 outside: its shadow falls on the curtain. The driver gives you about twenty seconds to look, and then he waves. Hold up an open
 hand and he sees it.
@@ -17,7 +17,7 @@ hands, so that the driver can see you wave, and the shape of the room, so that t
 
 ## Try it in the PICO emulator, with a mouse
 
-About four minutes, sound on. You need the PICO emulator, 6.3.0 or newer, and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli).
+A few minutes, sound on. You need the PICO emulator (we used 6.3.0) and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli).
 Start the emulator and put it in the bedroom of our pictures. Its living room will do as well: the notes look for the window themselves.
 
 ```
@@ -36,8 +36,8 @@ The app asks two things, once: your hands, so that the driver can see you wave, 
 6. Turn back to the bed. When the room asks, click an empty place, click the line on the new note, and wait until it says "Sunday pancakes".
 7. Type something that still happens in your home, click **Hang it**, and take your hand off the mouse.
 8. Your note lights, turns over by itself and turns back. The day is read from your words; the ones it heard were circled, and a
-   click puts them right. The small keyboard button beside the line works too.
-9. Leave the app and open it again. Your note is where you put it. Turn it over: hold the empty line and today's date is
+   click puts them right. A small button beside the line opens the headset's own keyboard.
+9. Leave the app by the emulator's Home button and **Confirm**, and open it again. Your note is where you put it. Turn it over: hold the empty line and today's date is
    written there in pencil. Or take the note down.
 
 If you rubbed the window's date out in step 4, its lamp comes on when the driver waves.
@@ -50,8 +50,8 @@ To begin again from the first morning: `adb shell pm clear live.automateai.still
 
 Every note can be read and used by name, through Android's accessibility tree. For example: "The last time Leo ran to wave: Dec 7,
 maybe. It is only pencil." with *turn it back*, *Rub the date out* and *Make it ink, for good*. With the app in a running
-emulator and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) installed, this walks through all of it and checks what the room
-says, in about three minutes. It needs Python 3 and `adb`, and it clears the app's data first.
+emulator and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) installed, this walks through the first evening and checks what the room
+says along the way, in about three minutes. It needs Python 3 and `adb`, and it clears the app's data first.
 
 ```
 python3 tools/walk.py

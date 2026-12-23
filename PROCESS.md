@@ -1,7 +1,7 @@
 # How the agent built this
 
-I didn't type the code. I said what I wanted and what felt wrong. An AI coding agent, Claude Code, wrote the Kotlin with Claude
-Opus 5.5 and then Opus 5.6, ran the app in the PICO emulator, recorded it, looked at the frames and went back to the code.
+I didn't type the code. I said what I wanted and what felt wrong. An AI coding agent, Claude Code, wrote the first prototypes with
+Claude Opus 5.5 and this app with Opus 5.6, ran the app in the PICO emulator, recorded it, looked at the frames and went back to the code.
 
 Tests cover the rules: what a note may become, when its next time is, how a sentence is read. They can't tell you that a
 note never turned: on that build [39 of 39 passed](evidence/tests_while_nothing_turned.txt). Only looking can.
@@ -32,6 +32,7 @@ In one round a second agent got the recording and the README, but not the code. 
 | In the living room the note said "in this bed" in front of a television | The home had been laid out for one bedroom. Now the headset is asked where the curtain and the bed are, and [what it answered](core/src/test/resources) is in the tests | `3d4106f` |
 | "Pick a place for it", said the wall, and a click on those very words did nothing | The words hang in front of the empty place they ask for. A press on them now goes to the place behind. They also appear by the window first, where you are still looking | `b7dd531` |
 | "Hold to make it ink", and nobody ever did | Leo's date was already ink. Now it stays pencil until a hand holds it | `9ecb80c` |
+| Left by the Home button and opened again, the app showed an empty room | The scripts closed it by killing it. The Home button only puts the room away, and the app went on thinking it was open | `ec3da1c` |
 
 The first row is in the film, at 0:42. That agent, which never saw the code, wrote: "The notes do not turn.
 […] the words change between two neighbouring frames while the paper keeps its width to within a few pixels."
@@ -47,7 +48,7 @@ Now a note says what is written on it, whether that is ink or pencil and whether
 what a hand can do: turn it over, rub the date out, make it ink, take it down (`dd9ce7b`).
 
 The agent uses the same names. `tools/walk.py` goes through the app from the first morning to a note of its own, closes
-it, opens it again and checks what the room says at every step. On its first run it closed the app while the new note
+it, opens it again and checks what the room says along the way. On its first run it closed the app while the new note
 was still showing its back, and it had to learn to wait for a note to turn round, like anybody else in the room.
 
 What PICO CLI returned: [query_before.json](evidence/query_before.json) on the first morning, before the change, and
@@ -63,7 +64,7 @@ sight from where you start, and the truck stops behind that curtain (`3c1bb48`).
 ![Before, three notes in one view of the bedroom. After, two of them, and the third by the window, to the left.](evidence/pictures/2_one_is_by_the_window.jpg)
 
 In the next round one of them wrote: "Today the app ignores your hand. Make it true." The hand was in our film, and the app
-didn't see it. Now it does. What both wrote: [evidence/critics.md](evidence/critics.md).
+didn't see it. Now it does (`5fa4f3e`). What both wrote: [evidence/critics.md](evidence/critics.md).
 
 The other wrote that "the sample home fits one virtual room". It did. The agent went looking in the SDK's own classes and
 found that the headset gives names to what is in the room: curtain, window, bed. Now the notes ask for those (`3d4106f`).
