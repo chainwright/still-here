@@ -44,6 +44,7 @@ import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.tracking.hmd.HMDPose
 import com.pico.spatial.tracking.hmd.HMDTrackingProvider
 import java.io.File
+import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
@@ -57,10 +58,10 @@ import live.automateai.stillhere.core.Placing
 
 /** The curtain of the emulator's bedroom, measured from two places: its middle, its width and its height, in metres. */
 object Curtain {
-    val AT = Vector3(-5.5f, Placing.EYE + 0.61f, -3.12f)
+    val AT = Vector3(-5.5f, Placing.EYE + 0.61f, -3.06f)
 
     /** The light on it is drawn a little larger than the cloth, because it fades towards its edges. */
-    const val M_WIDE = 3.0f
+    const val M_WIDE = 3.12f
     val PX = IntSize(1350, 1286)
 }
 
@@ -108,7 +109,7 @@ class Street(private val context: Context) {
                 launch { raised.animateTo(1f, tween(480)) }
                 launch {
                     delay(250)
-                    for (i in 0 until 7) {
+                    for (i in 0 until 9) { // long enough to be waved back to
                         if (i == 1) waved()
                         lean.animateTo(if (i % 2 == 0) 17f else -15f, tween(400))
                     }
@@ -252,7 +253,8 @@ fun CurtainLight(street: Street) {
 /** The same light, come in through the window: a pale window that slides along the wall by the bed, where the person is still looking. */
 @Composable
 fun WallLight(street: Street) {
-    val on = street.light.value
+    // it is there while the truck moves; once he has stopped, the only light left is on the curtain
+    val on = street.light.value * (abs(street.front.value - Street.REST) / 0.35f).coerceIn(0f, 1f)
     if (on == 0f) return
     val cloth = ImageBitmap.imageResource(R.drawable.street_light)
     val far = ((Street.OUT_RIGHT - street.front.value) / (Street.OUT_RIGHT - Street.OUT_LEFT)).coerceIn(0f, 1f)
