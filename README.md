@@ -3,7 +3,8 @@
 Three paper notes hang in a room, each where something happens. The front says what and how often. The back is for the
 last time it happened: in ink, in pencil, or still blank.
 
-Ink does not come off. Pencil does. In the evening every note goes dark, and then the ones that are still alive light up,
+Pencil says *maybe*: it can be rubbed out, or held until it turns to ink. Ink does not come off. The app never decides a last
+time; a person's hand does. In the evening every note goes dark, and then the ones that are still alive light up,
 one at a time. The one that stays dark is yours to find. Then you hang one of your own, and it turns over by itself: there is already a line for the last time.
 
 A native app for PICO OS 6, written in Kotlin with the PICO Spatial SDK 6.3.4. It asks for no permissions and uses no
@@ -17,13 +18,15 @@ network. Everything you write stays in the app's own folder.
    pencil: hold the button and scrub it off. Or press and hold for two seconds, and it becomes ink for good.
 4. Turn the note on the right. Its back is blank. The room goes dark and says that one of the three has already happened
    for the last time. Two lamps come on.
-5. Turn over the note that stayed dark. Read it, then try to rub the date out: it is ink.
+5. Turn over the note that stayed dark. Its date is still pencil. Press and hold for two seconds to accept it, or rub it out:
+   then it was not the last time, and its lamp comes on too.
 6. Drag with the right mouse button to look around, `W` `A` `S` `D` to walk. The window is on the left.
 7. When the room asks, click any empty place. Click the line on the new note, type a sentence, for example
    `Leo's cold feet, Sunday mornings`, and click **Hang it**. The day is read from your words; if they name none, circle one. Your
    computer's keyboard works, and so does the small keyboard button that appears beside the line.
 8. Take your hand off the mouse and watch your note.
-9. Leave the app and open it again. Your note is where you put it. Turn it over to take it down.
+9. Leave the app and open it again. Your note is where you put it. Turn it over: hold the empty line and today's date is
+   written there in pencil. Or take the note down.
 
 To begin again from the first morning: `adb shell pm clear live.automateai.stillhere`.
 

@@ -15,6 +15,9 @@ class RulesTest {
     private val B = Sample.BED
     private val S = Sample.SHELF
     private val spot = Spot(0.4f, 1.9f, -2.4f)
+    private val today = LocalDate.of(2027, 2, 3)
+
+    private fun inked(h: Home) = Rules.hold(h, W, 2000, today)
 
     private fun walked(): Home {
         var h = day
@@ -26,7 +29,7 @@ class RulesTest {
 
     @Test
     fun `ink never comes off`() {
-        var h = Rules.turn(day, W)
+        var h = inked(Rules.turn(day, W))
         val before = h[W]!!
         repeat(50) { h = Rules.rub(h, W, 1f) }
         assertEquals(Mark.INK, h[W]!!.mark)
@@ -35,7 +38,7 @@ class RulesTest {
     }
 
     @Test
-    fun `a light brush over ink is not an attempt`() = assertFalse(Rules.rub(Rules.turn(day, W), W, 0.3f)[W]!!.rubbedInVain)
+    fun `a light brush over ink is not an attempt`() = assertFalse(Rules.rub(inked(Rules.turn(day, W)), W, 0.3f)[W]!!.rubbedInVain)
 
     @Test
     fun `pencil comes off only when most of it is rubbed`() {
@@ -50,21 +53,21 @@ class RulesTest {
     @Test
     fun `nothing can be rubbed or inked through the front`() {
         assertEquals(day, Rules.rub(day, B, 1f))
-        assertEquals(day, Rules.hold(day, B, 9000))
+        assertEquals(day, Rules.hold(day, B, 9000, today))
     }
 
     @Test
     fun `two seconds turn pencil to ink and then it stays`() {
         var h = Rules.turn(day, B)
-        assertEquals(Mark.PENCIL, Rules.hold(h, B, 1999)[B]!!.mark)
-        h = Rules.hold(h, B, 2000)
+        assertEquals(Mark.PENCIL, Rules.hold(h, B, 1999, today)[B]!!.mark)
+        h = Rules.hold(h, B, 2000, today)
         assertEquals(Mark.INK, h[B]!!.mark)
         assertEquals(LocalDate.of(2027, 1, 23), h[B]!!.markDate)
         assertEquals(Mark.INK, Rules.rub(h, B, 1f)[B]!!.mark)
     }
 
     @Test
-    fun `holding a blank back writes nothing`() = assertEquals(Mark.BLANK, Rules.hold(Rules.turn(day, S), S, 9000)[S]!!.mark)
+    fun `holding a blank back writes nothing`() = assertEquals(Mark.BLANK, Rules.hold(Rules.turn(day, S), S, 9000, today)[S]!!.mark)
 
     @Test
     fun `evening waits for the living notes and for the pencil`() {
@@ -76,7 +79,7 @@ class RulesTest {
         assertFalse("the pencil is still there", Rules.dayIsOver(h))
         assertSame(h, Rules.evening(h))
         assertTrue(Rules.dayIsOver(Rules.rub(h, B, 1f)))
-        assertTrue("inking settles the doubt too", Rules.dayIsOver(Rules.hold(h, B, 2000)))
+        assertTrue("inking settles the doubt too", Rules.dayIsOver(Rules.hold(h, B, 2000, today)))
     }
 
     @Test
@@ -93,7 +96,24 @@ class RulesTest {
         assertEquals(Hint.WHAT_STILL_HAPPENS, Rules.hint(h))
         assertNull(Rules.inviting(h))
         assertTrue(Rules.canHang(h))
-        assertTrue(Rules.rub(h, W, 1f)[W]!!.rubbedInVain)
+        assertEquals("only the person makes it ink", Mark.PENCIL, h[W]!!.mark)
+        assertFalse(h[W]!!.alive)
+        assertEquals(Mark.INK, inked(h)[W]!!.mark)
+        assertTrue(Rules.rub(inked(h), W, 1f)[W]!!.rubbedInVain)
+        assertTrue("rubbed out, it is alive again", Rules.rub(h, W, 1f)[W]!!.alive)
+    }
+
+    @Test
+    fun `a last time on an own note is written by a held hand, first in pencil`() {
+        var h = Rules.hang(evening(), "Pancakes", Rhythm.UNSAID, spot)
+        assertEquals("not through the front", h, Rules.hold(h, "own0", 9000, today))
+        h = Rules.turn(h, "own0")
+        assertEquals(h, Rules.hold(h, "own0", 1999, today))
+        h = Rules.hold(h, "own0", 2000, today)
+        assertEquals(Mark.PENCIL, h["own0"]!!.mark)
+        assertEquals(today, h["own0"]!!.markDate)
+        assertTrue("pencil still comes off", Rules.rub(h, "own0", 1f)["own0"]!!.alive)
+        assertEquals(Mark.INK, Rules.hold(h, "own0", 2000, today)["own0"]!!.mark)
     }
 
     @Test

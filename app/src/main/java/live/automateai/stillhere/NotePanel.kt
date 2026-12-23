@@ -1,5 +1,6 @@
 package live.automateai.stillhere
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -13,10 +14,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,12 +56,16 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Text
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -176,7 +181,8 @@ fun Shade(evening: Boolean) {
 
 /** What a finger or a mouse has done to the writing on this back since the app was opened. */
 class Rubbing {
-    val eraser = Eraser()
+    var eraser = Eraser()
+        private set
     var path by mutableStateOf(Path())
     var strokes by mutableIntStateOf(0) // Path is mutable; this makes the drawing notice
     var held by mutableFloatStateOf(0f)
@@ -187,6 +193,14 @@ class Rubbing {
 
     /** A date that has just been rubbed out: its last traces fade instead of vanishing. */
     var gone by mutableStateOf<String?>(null)
+
+    /** A new date goes on clean paper. */
+    fun clean() {
+        eraser = Eraser()
+        path = Path()
+        strokes = 0
+        held = 0f
+    }
 }
 
 @Composable
@@ -229,7 +243,7 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
     val date = note.markDate
     Box(Modifier.fillMaxWidth().height(68.dp).onGloballyPositioned { rubbing.line = it.boundsInParent() }) {
         if (date != null) {
-            val written = Clock.date(date) + if (note.mark == Mark.PENCIL) "?" else ""
+            val written = Clock.date(date)
             Handwriting(written, note.mark == Mark.PENCIL, rubbing)
             LaunchedEffect(written) { if (note.mark == Mark.PENCIL) rubbing.gone = written }
         } else rubbing.gone?.let { last ->
@@ -240,6 +254,9 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
             }
             Box(Modifier.matchParentSize().graphicsLayer { alpha = trace.value }) { Handwriting(last, true, rubbing) }
         }
+        // held long enough, today comes up on the empty line
+        if (date == null && note.own && rubbing.held > 0f)
+            Box(Modifier.matchParentSize().graphicsLayer { alpha = rubbing.held }) { Handwriting(Clock.date(LocalDate.now()), true, rubbing, coming = true) }
         if (date == null) Box(Modifier.align(Alignment.BottomStart).padding(bottom = 10.dp).fillMaxWidth().height(2.dp).background(Faint.copy(alpha = 0.6f)))
     }
     when (note.mark) {
@@ -250,41 +267,57 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
             LaunchedEffect(Unit) { delay(7_000); asked = true }
             // By day the truck is heard and then named. At night nothing passes, so the note says it by itself.
             var settled by remember { mutableStateOf(false) }
-            LaunchedEffect(note.rubbedInVain) { if (note.rubbedInVain) { delay(3_000); settled = keeper.home.evening } }
+            LaunchedEffect(Unit) { delay(3_000); settled = keeper.home.evening }
             val truck = note.id == Sample.WINDOW && (keeper.truckCame || settled)
-            if (note.rubbedInVain || asked) Small(if (!note.rubbedInVain) "Try to rub it out." else if (truck) "The truck still comes." else "Ink stays.")
+            if (note.rubbedInVain || asked || settled && truck)
+                Small(if (truck && (settled || note.rubbedInVain)) "The truck still comes." else if (note.rubbedInVain) "Ink stays." else "Try to rub it out.")
+            if (note.own) TakeDown(keeper, note)
         }
         Mark.PENCIL -> Small("Only pencil. Rub it out, or hold to make it ink.")
         Mark.BLANK -> {
             // Under Mom's line and under the person's own there is nothing to explain.
             if (note.id == Sample.BED) Small("Nothing to write here yet.")
-            if (note.own && keeper.fresh != note.id)
-                Text(
-                    "take it down",
-                    fontSize = 22.sp,
-                    color = Print,
-                    modifier = Modifier.clickable { keeper.change { Rules.takeDown(it, note.id) } }.padding(vertical = 6.dp),
-                )
+            if (note.own && keeper.fresh != note.id) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Small("Hold to date it.")
+                    TakeDown(keeper, note)
+                }
+            }
         }
     }
 }
 
+@Composable
+private fun TakeDown(keeper: Keeper, note: Note) =
+    Text(
+        "take it down",
+        fontSize = 22.sp,
+        color = Print,
+        modifier = Modifier.clickable { keeper.change { Rules.takeDown(it, note.id) } }.padding(vertical = 6.dp),
+    )
+
 @Composable private fun Small(text: String) = Text(text, fontSize = 24.sp, lineHeight = 28.sp, color = Faint, modifier = Modifier.padding(top = 2.dp))
 
 @Composable
-private fun BoxScope.Handwriting(written: String, pencil: Boolean, rubbing: Rubbing) {
+private fun BoxScope.Handwriting(date: String, pencil: Boolean, rubbing: Rubbing, coming: Boolean = false) {
     val finger = with(LocalDensity.current) { RUB_RADIUS_DP.dp.toPx() * 2 }
     // Ink smears under the finger and stays: a bruise on the paper, and the word as sharp as before.
     if (!pencil) Canvas(Modifier.matchParentSize()) { 
         // soft at the sides, and only ever on the paper
         for (w in listOf(1.5f, 1.1f, 0.7f)) rubbed(rubbing, finger * w, Color(0x11263252), BlendMode.SrcAtop)
     }
+    // Pencil says "maybe". While the press lasts the doubt fades and the date darkens.
+    val sure = if (coming) 0f else rubbing.held
+    val written = buildAnnotatedString {
+        append(date)
+        if (pencil) withStyle(SpanStyle(fontSize = 42.sp, color = Graphite.copy(alpha = Graphite.alpha * (1f - sure)))) { append(", maybe") }
+    }
     Text(
         written,
         fontSize = 58.sp,
         lineHeight = 66.sp,
         fontFamily = Hand,
-        color = if (pencil) lerp(Graphite, Pen, rubbing.held) else Pen,
+        color = if (pencil) lerp(Graphite, Pen, sure) else Pen,
         modifier =
             Modifier.onSizeChanged { rubbing.word = it.width }
                 // the graphite goes exactly where the finger went
@@ -344,11 +377,13 @@ private suspend fun PointerInputScope.hands(keeper: Keeper, id: String, rubbing:
                     keeper.change { Rules.rub(it, id, rubbing.eraser.share) }
                 }
             }
-            if (writing && note.mark == Mark.PENCIL && moved < SLOP_PX) {
+            val holds = note.turned && (note.mark == Mark.PENCIL || note.own && note.mark == Mark.BLANK)
+            if (holds && !inked && moved < SLOP_PX) {
                 val ms = (System.nanoTime() - since) / 1_000_000
                 rubbing.held = ((ms - 400) / (Rules.INK_HOLD_MS - 400f)).coerceIn(0f, 1f)
                 if (ms >= Rules.INK_HOLD_MS) {
-                    keeper.change { Rules.hold(it, id, ms) }
+                    keeper.change { Rules.hold(it, id, ms, LocalDate.now()) }
+                    if (note.mark == Mark.BLANK) rubbing.clean()
                     inked = true
                 }
             }

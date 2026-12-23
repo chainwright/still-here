@@ -37,7 +37,7 @@ data class Note(
     val prompt: String = "The last time",
     val mark: Mark = Mark.BLANK,
     val markDate: LocalDate? = null,
-    /** One more handwritten line under an inked date. */
+    /** One more handwritten line, waiting under a date until the date is ink. */
     val after: String = "",
     val turned: Boolean = false,
     /** Its back has been read at least once. */
@@ -50,6 +50,10 @@ data class Note(
     /** A note is alive when nothing is written on its back. */
     val alive: Boolean
         get() = mark == Mark.BLANK
+
+    /** Its last time has very likely been. Nobody has to settle it by day: the dark will show it. */
+    val past: Boolean
+        get() = after.isNotEmpty() && mark != Mark.BLANK
 }
 
 /** The whole home: everything the app remembers between two evenings. */

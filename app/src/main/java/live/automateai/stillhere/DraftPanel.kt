@@ -47,6 +47,7 @@ import live.automateai.stillhere.core.Clock
 import live.automateai.stillhere.core.Hearing
 import live.automateai.stillhere.core.Hint
 import live.automateai.stillhere.core.Rhythm
+import live.automateai.stillhere.core.Mark
 import live.automateai.stillhere.core.Rules
 import live.automateai.stillhere.core.Sample
 
@@ -97,7 +98,7 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
             modifier = Modifier.fillMaxWidth().height(88.dp).onFocusChanged { clicked = it.isFocused },
             decorationBox = { field ->
                 Box {
-                    if (text.isEmpty()) Text(if (writing) "Sunday pancakes" else if (clicked) "" else "Click here to write", fontSize = 38.sp, lineHeight = 41.sp, fontFamily = Hand, color = Faint.copy(alpha = if (writing) 0.45f else 0.9f))
+                    if (text.isEmpty()) Text(if (writing) "Sunday pancakes" else if (clicked) "" else "Write it here", fontSize = 38.sp, lineHeight = 41.sp, fontFamily = Hand, color = Faint.copy(alpha = if (writing) 0.45f else 0.9f))
                     field()
                 }
             },
@@ -153,7 +154,7 @@ fun WallWords(keeper: Keeper) {
     var line by remember { mutableStateOf<String?>(null) }
     var shown by remember { mutableStateOf("") }
     val hint = Rules.hint(home)
-    LaunchedEffect(hint, home.evening, keeper.draft == null, keeper.wall, keeper.lights, keeper.fresh) {
+    LaunchedEffect(hint, home.evening, keeper.draft == null, keeper.wall, keeper.lights, keeper.fresh, home[Sample.WINDOW]?.mark) {
         keeper.wall?.let {
             line = it
             return@LaunchedEffect
@@ -187,9 +188,9 @@ fun WallWords(keeper: Keeper) {
                 }
             Hint.WHAT_STILL_HAPPENS ->
                 if (keeper.lights >= 2) {
-                    // the back that has just been found in the dark is read first
+                    // the back that has just been found in the dark is read, and settled, first
                     val w = home[Sample.WINDOW]
-                    delay(if (w?.turned == true && !w.rubbedInVain && !keeper.truckCame) 14_000 else 500)
+                    delay(if (w?.turned != true) 500 else if (w.mark == Mark.PENCIL) 20_000 else 8_000)
                     line = "What still happens in your home?\nPick a place for it."
                 }
             null -> {}

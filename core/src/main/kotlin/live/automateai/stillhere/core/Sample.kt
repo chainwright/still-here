@@ -22,7 +22,7 @@ object Sample {
                         saying = "every Monday, from this window",
                         rhythm = Rhythm(setOf(DayOfWeek.MONDAY)),
                         prompt = "The last time Leo ran to wave",
-                        mark = Mark.INK,
+                        mark = Mark.PENCIL,
                         // The truck comes on Mondays, so the last wave was on one.
                         markDate = today.minusWeeks(7).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
                         after = "He's seven now.",
