@@ -6,6 +6,8 @@ Opus 5.5 and then Opus 5.6, ran the app in the PICO emulator, recorded it, looke
 Tests cover the rules: what a note may become, when its next time is, how a sentence is read. They can't tell you that a
 note never turned: on that build [39 of 39 passed](evidence/tests_while_nothing_turned.txt). Only looking can.
 
+![Two rows of five video frames. Above, the words on the note change and the paper stays flat. Below, the note turns.](evidence/pictures/1_the_note_turns.jpg)
+
 ## The loop
 
 1. Change the code, run the tests, build the app.
@@ -58,8 +60,17 @@ notes. Both saw that the three notes hung in one view, so there was nothing to t
 moment, the truck's shadow on the curtain, was "in the film and on the cover but not in the app". Now the note by the window hangs by the window, out of
 sight from where you start, and the truck stops behind that curtain (`3c1bb48`).
 
+![Before, three notes in one view of the bedroom. After, two of them, and the third by the window, to the left.](evidence/pictures/2_one_is_by_the_window.jpg)
+
 In the next round one of them wrote: "Today the app ignores your hand. Make it true." The hand was in our film, and the app
 didn't see it. Now it does. What both wrote: [evidence/critics.md](evidence/critics.md).
+
+The other wrote that "the sample home fits one virtual room". It did. The agent went looking in the SDK's own classes and
+found that the headset gives names to what is in the room: curtain, window, bed. Now the notes ask for those (`3d4106f`).
+
+![In the living room. Before, the note says "in this bed" by a television. After, it doesn't. Then the truck's shadow on that room's curtain.](evidence/pictures/3_another_room.jpg)
+
+All the pictures here are taken from recordings and captures of the emulator, cropped and put side by side.
 
 ## What stayed with me
 
