@@ -45,8 +45,9 @@ m=im.resize((TW,TH),Image.LANCZOS).filter(ImageFilter.GaussianBlur(2.2)); z=np.z
 AW,AH=220,430; im=Image.new('L',(AW*S,AH*S),0); d=ImageDraw.Draw(im)
 def cap(a,b,r0,r1):
     a,b=np.array(a,float),np.array(b,float); v=(b-a)/np.linalg.norm(b-a); n=np.array([-v[1],v[0]]); P([a+n*r0,b+n*r1,b-n*r1,a-n*r0]); C(*a,r0); C(*b,r1)
-cap((110,400),(106,250),30,25); cap((106,250),(108,150),24,17)     # sleeve, forearm
-R(82,196,134,214,6)                                               # cuff
-P([(80,164),(70,104),(86,80),(134,78),(150,102),(138,164)]); C(110,120,36); C(109,158,27)
-cap((86,100),(70,42),12,9.5); cap((103,90),(97,22),12.5,10); cap((121,90),(125,24),12.5,10); cap((137,102),(154,48),11.5,9); cap((86,140),(42,104),14,10)
+cap((110,400),(107,262),25,20); cap((107,262),(109,118),20,13)     # sleeve, forearm
+R(88,214,129,229,5)                                               # cuff
+h=lambda x,y:(110+(x-110)*.76,125+(y-165)*.76)                    # the hand is as big as his head
+P([h(*q) for q in [(80,164),(70,104),(86,80),(134,78),(150,102),(138,164)]]); C(*h(110,120),36*.76); C(*h(109,158),27*.76)
+for q,r,r0,r1 in [((86,100),(70,42),12,9.5),((103,90),(97,22),12.5,10),((121,90),(125,24),12.5,10),((137,102),(154,48),11.5,9),((86,140),(42,104),14,10)]: cap(h(*q),h(*r),r0*.76,r1*.76)
 m=im.resize((AW,AH),Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.8)); z=np.zeros((AH,AW,4),np.uint8); z[...,3]=np.asarray(m); Image.fromarray(z).save(OUT+'street_arm.png',optimize=True)
