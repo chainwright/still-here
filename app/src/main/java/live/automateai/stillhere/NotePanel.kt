@@ -248,7 +248,11 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
             // nothing under the date until it has been read
             var asked by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { delay(7_000); asked = true }
-            if (note.rubbedInVain || asked) Small(if (!note.rubbedInVain) "Try to rub it out." else if (note.id == Sample.WINDOW && keeper.truckCame) "The truck still comes." else "Ink stays.")
+            // By day the truck is heard and then named. At night nothing passes, so the note says it by itself.
+            var settled by remember { mutableStateOf(false) }
+            LaunchedEffect(note.rubbedInVain) { if (note.rubbedInVain) { delay(3_000); settled = keeper.home.evening } }
+            val truck = note.id == Sample.WINDOW && (keeper.truckCame || settled)
+            if (note.rubbedInVain || asked) Small(if (!note.rubbedInVain) "Try to rub it out." else if (truck) "The truck still comes." else "Ink stays.")
         }
         Mark.PENCIL -> Small("Only pencil. Rub it out, or hold to make it ink.")
         Mark.BLANK -> {
