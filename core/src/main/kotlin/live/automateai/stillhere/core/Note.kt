@@ -57,7 +57,14 @@ data class Note(
 }
 
 /** The whole home: everything the app remembers between two evenings. */
-data class Home(val notes: List<Note>, val seededOn: LocalDate, val evening: Boolean = false) {
+data class Home(
+    val notes: List<Note>,
+    val seededOn: LocalDate,
+    /** The first evening has been: the three samples have been read, and the home is the person's own. */
+    val evening: Boolean = false,
+    /** The day that first evening came. It may come at any hour; later ones keep to the clock. */
+    val eveningOn: LocalDate? = null,
+) {
     operator fun get(id: String): Note? = notes.firstOrNull { it.id == id }
 
     val own: List<Note>

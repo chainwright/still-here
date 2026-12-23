@@ -27,4 +27,25 @@ class PlacingTest {
     @Test
     fun `a full wall still takes the note`() =
         assertEquals(there, Placing.free(there, w, h, listOf(Placing.Taken(0f, 0f, 9f, 9f))))
+
+    @Test
+    fun `a click on the wall to the left hangs a note to the left, facing the person`() {
+        val middle = Placing.within(Placing.onWall(665f, 500f, 1330, 1000, 0.0045f, 3f, -90f))
+        assertEquals(-Placing.REACH, middle.x, 1e-3f)
+        assertEquals(0f, middle.z, 1e-3f)
+        assertEquals(90f, Placing.yaw(middle), 0.1f)
+        val towardsAhead = Placing.within(Placing.onWall(1330f, 500f, 1330, 1000, 0.0045f, 3f, -90f))
+        assertTrue("the right edge of the left wall is the corner ahead", towardsAhead.z < -1f && towardsAhead.x < -1f)
+        val ahead = Placing.within(Placing.onWall(665f, 200f, 1330, 1000, 0.0045f, 3f, 0f))
+        assertTrue(ahead.y > Placing.EYE && ahead.z < 0 && Math.abs(ahead.x) < 1e-3)
+    }
+
+    @Test
+    fun `notes hung at one point beside the person do not cover each other either`() {
+        val beside = Spot(-Placing.REACH, 1.7f, 0f)
+        val hung = mutableListOf<Spot>()
+        repeat(6) { hung += Placing.free(beside, w, h, hung.map { s -> Placing.taken(s, w, h) }) }
+        assertEquals(6, hung.toSet().size)
+        for (s in hung) assertEquals("no nearer and no farther", Placing.REACH, Math.hypot(s.x.toDouble(), s.z.toDouble()).toFloat(), 1e-3f)
+    }
 }

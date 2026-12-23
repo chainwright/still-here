@@ -17,6 +17,10 @@ class HearingTest {
         check("Mondays, Leo drags the bin out himself", setOf(MONDAY))
         check("swimming on Tuesdays and Thursdays", setOf(TUESDAY, THURSDAY))
         check("pizza every fri", setOf(FRIDAY))
+        check("Swimming every Mon and Wed", setOf(MONDAY, WEDNESDAY))
+        check("swimming every mon, wed and fri", setOf(MONDAY, WEDNESDAY, FRIDAY))
+        check("chess on Sat & Sun", setOf(SATURDAY, SUNDAY))
+        check("every Sunday, and the sun is out", setOf(SUNDAY))
         check("weekend walks", setOf(SATURDAY, SUNDAY))
         check("school mornings at the gate", setOf(MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY))
     }

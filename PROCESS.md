@@ -28,7 +28,7 @@ In one round a second agent got the recording and the README, but not the code. 
 | Turning your head showed the edge of the dark | The dark was in front of you. It is all round you now | `a58b134` |
 | "Hold to make it ink", and nobody ever did | Leo's date was already ink. Now it stays pencil until a hand holds it | `9ecb80c` |
 
-The first row is in the film, at 0:31. That agent, which never saw the code, wrote: "The notes do not turn.
+The first row is in the film, at 0:39. That agent, which never saw the code, wrote: "The notes do not turn.
 […] the words change between two neighbouring frames while the paper keeps its width to within a few pixels."
 
 ## What PICO CLI caught
@@ -44,10 +44,14 @@ The agent uses the same names. `tools/walk.py` goes through the app from the fir
 it, opens it again and compares what the room says at every step. On its first run it closed the app while the new note
 was still showing its back, and it had to learn to wait for a note to turn round, like anybody else in the room.
 
+## What two critics caught
+
+Later two more agents judged the app, the page and the film as a jury would, each without seeing the other's
+notes. Both said the same thing: the three notes hung in one view, so nobody had a reason to turn round, and the best
+moment, the driver's shadow on the curtain, was only in the film. Now the note by the window hangs by the window, out of
+sight from where you start. The truck stops behind that curtain and waits for you.
+
 ## What stayed with me
 
 The choosing. The agent proposed ideas, scenes and lines, and I turned most of them down. This is one I kept.
 
-## What a recording can't tell
-
-How it feels on a headset, and how it sounds in a room. Everything above was seen in the emulator only.

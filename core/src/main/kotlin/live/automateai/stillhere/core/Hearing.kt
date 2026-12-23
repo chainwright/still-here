@@ -24,6 +24,7 @@ object Hearing {
         )
     // "The sun" and "we sat" are not days of the week. A short form counts only after "every" or "on".
     private val SHORT_NEEDS_CUE = setOf("sun", "sat", "wed", "mon", "fri", "tue", "tues", "thu", "thur", "thurs")
+    private val AND = Regex("\\s*(,|&|/|\\+|,?\\s*and|or)\\s*")
     private val DAILY =
         Regex("\\b(every|each)\\s+(single\\s+)?(day|night|evening|morning|afternoon|bedtime|dinner|breakfast)\\b|\\bdaily\\b|\\bnightly\\b")
     private val CLOCK24 = Regex("\\b([01]?\\d|2[0-3])[:.]([0-5]\\d)\\s*(am|pm|a\\.m\\.|p\\.m\\.)?")
@@ -32,7 +33,12 @@ object Hearing {
     fun rhythm(sentence: String): Rhythm {
         val s = sentence.lowercase()
         val days = LinkedHashSet<DayOfWeek>()
-        for ((re, day) in DAYS) for (m in re.findAll(s)) if (countsAsDay(s, m)) days += day
+        var heardTo = -1 // where the last day that counted ends: "every Mon, Wed and Fri" is three days
+        for ((m, day) in DAYS.flatMap { (re, day) -> re.findAll(s).map { it to day } }.sortedBy { it.first.range.first })
+            if (countsAsDay(s, m) || heardTo >= 0 && AND.matches(s.substring(heardTo, m.range.first))) {
+                days += day
+                heardTo = m.range.last + 1
+            }
         if (Regex("\\bweekends?\\b").containsMatchIn(s)) days += listOf(SATURDAY, SUNDAY)
         if (Regex("\\bweekdays?\\b|\\bschool (days?|mornings?|nights?)\\b").containsMatchIn(s))
             days += listOf(MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY)

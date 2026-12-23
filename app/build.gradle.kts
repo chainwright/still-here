@@ -14,11 +14,11 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
-        ndk { abiFilters.add("arm64-v8a") }
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") } // headsets and Apple silicon; the emulator on Windows
     }
 
-    // Two builds of one app. `app` is what people install. `film` adds the equipment for scripted takes: a stand-in room,
-    // commands from adb and a drawn fingertip. Its code, assets and permissions are not in `app` at all.
+    // Two builds of one app. `app` is what people install. `film` adds the equipment for scripted takes:
+    // commands from adb and a drawn hand. Its code, assets and permissions are not in `app` at all.
     flavorDimensions += "rig"
     productFlavors {
         create("app") { dimension = "rig" }

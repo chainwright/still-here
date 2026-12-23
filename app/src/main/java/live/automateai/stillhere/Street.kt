@@ -1,0 +1,269 @@
+package live.automateai.stillhere
+
+import android.content.Context
+import android.net.Uri
+import android.util.Log
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.pico.spatial.core.ecs.Entity
+import com.pico.spatial.core.ecs.ObjectAudioComponent
+import com.pico.spatial.core.ecs.TransformComponent
+import com.pico.spatial.core.ecs.resource.AudioResource
+import com.pico.spatial.core.math.Vector3
+import com.pico.spatial.tracking.hmd.HMDPose
+import com.pico.spatial.tracking.hmd.HMDTrackingProvider
+import java.io.File
+import kotlin.math.acos
+import kotlin.math.sqrt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import live.automateai.stillhere.core.Placing
+
+/** The curtain of the emulator's bedroom, measured from two places: its middle, its width and its height, in metres. */
+object Curtain {
+    val AT = Vector3(-5.5f, Placing.EYE + 0.61f, -3.16f)
+
+    /** The light on it is drawn a little larger than the cloth, because it fades towards its edges. */
+    const val M_WIDE = 2.92f
+    val PX = IntSize(1350, 1286)
+}
+
+/**
+ * What happens outside, once the note by the window has been settled. The garbage truck stops behind the curtain, its
+ * lights throw its shadow on the cloth, and the driver waves. He doesn't begin before somebody is looking.
+ */
+class Street(private val context: Context) {
+    val truck = voice()
+    private val horn = voice()
+
+    /** How far the light has come across the curtain, and where the front of the truck is (0 is the left edge, 1 the right). */
+    val light = Animatable(0f)
+    val front = Animatable(OUT_RIGHT)
+
+    /** The arm: how far it is out of the window, and how it leans. */
+    val raised = Animatable(0f)
+    val lean = Animatable(0f)
+    var standing by mutableStateOf(false)
+        private set
+
+    fun addTo(world: Entity) {
+        world.addChild(truck)
+        world.addChild(horn)
+        horn.moveTo(REST)
+    }
+
+    suspend fun pass(world: Entity?, lookOver: (Boolean) -> Unit, waved: () -> Unit) {
+        try {
+            val (comes, honks, goes) = withContext(Dispatchers.IO) { listOf("truck_comes", "two_honks", "truck_goes").map(::load) }
+            val engine = truck.playAudio(comes)
+            coroutineScope {
+                launch { light.animateTo(1f, tween(4_200)) }
+                launch {
+                    delay(1_000)
+                    front.animateTo(REST, tween(5_200, easing = LinearOutSlowInEasing)) { truck.moveTo(value) }
+                }
+            }
+            standing = true
+            waitForEyes(world, lookOver)
+            delay(700)
+            horn.playAudio(honks)
+            delay(450)
+            coroutineScope {
+                launch { raised.animateTo(1f, tween(480)) }
+                launch {
+                    delay(250)
+                    for (i in 0 until 7) {
+                        if (i == 1) waved()
+                        lean.animateTo(if (i % 2 == 0) 17f else -15f, tween(400))
+                    }
+                    lean.animateTo(0f, tween(260))
+                }
+            }
+            raised.animateTo(0f, tween(420))
+            delay(900)
+            standing = false
+            engine?.fade(0f, 1_500)
+            horn.playAudio(goes) // the same engine, pulling away; it moves off with the shadow
+            coroutineScope {
+                launch { front.animateTo(OUT_LEFT, tween(5_600, easing = FastOutLinearInEasing)) { horn.moveTo(value) } }
+                launch {
+                    delay(3_800)
+                    light.animateTo(0f, tween(2_600))
+                }
+            }
+        } catch (e: IllegalStateException) {
+            Log.e(TAG, "street", e) // a silent street is not a reason to stop the evening
+            waved()
+        } finally {
+            standing = false
+            truck.stopAllAudio()
+        }
+    }
+
+    /** Returns once the person faces the window, or has been given long enough to. */
+    private suspend fun waitForEyes(world: Entity?, lookOver: (Boolean) -> Unit) {
+        val head = HMDTrackingProvider()
+        try {
+            Log.i(TAG, "street: waiting, head ${head.supportState} ${head.start()}")
+            val window = world.place(Curtain.AT)
+            val seen: suspend () -> Boolean = { withTimeoutOrNull(3_500) { head.dataFlow.first { it.hmdPose.sees(window) } } != null }
+            if (seen()) return
+            lookOver(true)
+            withTimeoutOrNull(PATIENCE_MS) { head.dataFlow.first { it.hmdPose.sees(window) } }
+            lookOver(false)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "street: no head pose", e) // then he waves to whoever is there
+        } finally {
+            runCatching { head.stop() }
+        }
+    }
+
+    /** The engine refuses asset paths ("Illegal file type") but plays a file, so each sound is copied out once. */
+    private fun load(name: String): AudioResource {
+        val f = File(context.filesDir, "$name.mp3")
+        if (!f.exists()) {
+            val part = File(context.filesDir, "$name.part")
+            context.assets.open("sounds/$name.mp3").use { i -> part.outputStream().use { i.copyTo(it) } }
+            part.renameTo(f)
+        }
+        return AudioResource.load(name, Uri.fromFile(f), context)
+    }
+
+    companion object {
+        const val OUT_RIGHT = 1.04f
+        const val REST = 0.14f
+        const val OUT_LEFT = -1.9f
+        private const val PATIENCE_MS = 16_000L
+    }
+}
+
+private fun voice() =
+    Entity().apply {
+        if (components[TransformComponent::class.java] == null) components.set(TransformComponent())
+        components.set(ObjectAudioComponent().apply { volume = 1f })
+    }
+
+/** The cab is a little behind the front, and the street a little behind the cloth. */
+private fun Entity.moveTo(front: Float) {
+    val across = (front + 0.2f - 0.5f) * Curtain.M_WIDE
+    components[TransformComponent::class.java]?.setPosition(Vector3(Curtain.AT.x - 1.2f, Placing.EYE - 0.4f, Curtain.AT.z - across))
+}
+
+/** A point of the home, where it is after the home has been moved back onto its pin. */
+private fun Entity?.place(p: Vector3): Vector3 {
+    val t = this?.components?.get(TransformComponent::class.java) ?: return p
+    val o = t.position
+    val r = turn(t.quaternion.x, t.quaternion.y, t.quaternion.z, t.quaternion.w, p.x, p.y, p.z)
+    return Vector3(o.x + r[0], o.y + r[1], o.z + r[2])
+}
+
+/** Whether [p] is within 34 degrees of where the head points. */
+private fun HMDPose.sees(p: Vector3): Boolean {
+    val f = turn(rotation.x, rotation.y, rotation.z, rotation.w, 0f, 0f, -1f)
+    val x = p.x - position.x
+    val y = p.y - position.y
+    val z = p.z - position.z
+    val cos = (f[0] * x + f[1] * y + f[2] * z) / sqrt(x * x + y * y + z * z).coerceAtLeast(0.01f)
+    return Math.toDegrees(acos(cos.coerceIn(-1f, 1f)).toDouble()) < 34
+}
+
+/** The vector (vx, vy, vz) turned by the quaternion (x, y, z, w). */
+private fun turn(x: Float, y: Float, z: Float, w: Float, vx: Float, vy: Float, vz: Float): FloatArray {
+    val tx = 2 * (y * vz - z * vy)
+    val ty = 2 * (z * vx - x * vz)
+    val tz = 2 * (x * vy - y * vx)
+    return floatArrayOf(vx + w * tx + y * tz - z * ty, vy + w * ty + z * tx - x * tz, vz + w * tz + x * ty - y * tx)
+}
+
+/** The light of the truck on the cloth. The shadow is not painted: it is cut out of the light. */
+@Composable
+fun CurtainLight(street: Street) {
+    if (street.light.value == 0f) return
+    val cloth = ImageBitmap.imageResource(R.drawable.street_light)
+    val truck = ImageBitmap.imageResource(R.drawable.street_truck)
+    val arm = ImageBitmap.imageResource(R.drawable.street_arm)
+    val idle by rememberInfiniteTransition(label = "idle").animateFloat(-1f, 1f, infiniteRepeatable(tween(70), RepeatMode.Reverse), label = "idle")
+    val spoken = if (street.standing) Modifier.semantics { contentDescription = "A truck stops outside. Somebody waves."; liveRegion = LiveRegionMode.Polite } else Modifier
+    Canvas(Modifier.size((Curtain.PX.width / 2).dp, (Curtain.PX.height / 2).dp).then(spoken).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        val w = size.width
+        val h = size.height
+        drawImage(cloth, dstSize = IntSize(w.toInt(), h.toInt()), alpha = 0.84f)
+        // the light comes round from the right, and leaves to the left
+        val on = street.light.value
+        val going = street.front.value < Street.REST - 0.01f
+        if (on < 1f) {
+            val edge = if (going) w * on * 1.6f else w * (1f - on) * 1.6f - 0.6f * w
+            val brush = if (going) Brush.horizontalGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), edge - 0.6f * w, edge)
+            else Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0f), Color.White), edge, edge + 0.6f * w)
+            drawRect(brush, blendMode = BlendMode.DstIn)
+        }
+        val k = 0.57f * h / truck.height
+        val x = street.front.value * w
+        val y = 1.06f * h - truck.height * k + (if (street.standing) idle * 0.0011f * h else 0f)
+        drawImage(truck, dstOffset = IntOffset(x.toInt(), y.toInt()), dstSize = IntSize((truck.width * k).toInt(), (truck.height * k).toInt()), alpha = 0.94f, blendMode = BlendMode.DstOut)
+        val up = street.raised.value
+        if (up > 0f) {
+            // the shoulder is in the side window; the arm comes up out of it
+            val s = Offset(x + 425 * k, y + 310 * k)
+            val a = 1.2f * k * (0.35f + 0.65f * up)
+            rotate(street.lean.value - 55f * (1f - up), s) {
+                drawImage(arm, dstOffset = IntOffset((s.x - 110 * a).toInt(), (s.y - 400 * a).toInt()), dstSize = IntSize((arm.width * a).toInt(), (arm.height * a).toInt()), alpha = 0.94f, blendMode = BlendMode.DstOut)
+            }
+        }
+    }
+}
+
+/** The same light, come in through the window: a pale window that slides along the wall by the bed, where the person is still looking. */
+@Composable
+fun WallLight(street: Street) {
+    val on = street.light.value
+    if (on == 0f) return
+    val cloth = ImageBitmap.imageResource(R.drawable.street_light)
+    val far = ((Street.OUT_RIGHT - street.front.value) / (Street.OUT_RIGHT - Street.OUT_LEFT)).coerceIn(0f, 1f)
+    Canvas(Modifier.size(700.dp, 500.dp).graphicsLayer { alpha = on * 0.34f }) {
+        withTransform({
+            translate(left = size.width * (0.04f + 0.5f * far), top = size.height * 0.1f)
+            transform(Matrix().apply { values[Matrix.SkewX] = -0.22f })
+        }) {
+            val w = size.width * 0.17f
+            val h = size.height * 0.72f
+            for (pane in 0..1) drawImage(cloth, dstOffset = IntOffset((size.width * 0.14f + pane * w * 1.06f).toInt(), 0), dstSize = IntSize(w.toInt(), h.toInt()))
+        }
+    }
+}

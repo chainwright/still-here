@@ -41,7 +41,7 @@ class HandTest {
 
     @Test
     fun `a click in the middle of the panel is straight ahead`() {
-        val s = Placing.onPanel(800f, 500f, 1600, 1000, 0.003f, Placing.EYE, -2.4f)
+        val s = Placing.onWall(800f, 500f, 1600, 1000, 0.003f, 2.4f, 0f)
         assertEquals(Spot(0f, Placing.EYE, -2.4f), s)
         assertEquals(0f, Placing.yaw(s), 0.01f)
         assertEquals(0f, Placing.pitch(s), 0.01f)
@@ -49,7 +49,7 @@ class HandTest {
 
     @Test
     fun `right and up on the panel is right and up in the room, and the note turns to face you`() {
-        val s = Placing.onPanel(1200f, 300f, 1600, 1000, 0.003f, Placing.EYE, -2.4f)
+        val s = Placing.onWall(1200f, 300f, 1600, 1000, 0.003f, 2.4f, 0f)
         assertEquals(1.2f, s.x, 1e-4f)
         assertEquals(Placing.EYE + 0.6f, s.y, 1e-4f)
         assertEquals(-26.6f, Placing.yaw(s), 0.1f)

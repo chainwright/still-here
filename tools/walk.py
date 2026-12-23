@@ -6,9 +6,9 @@ Needs the app installed on a running PICO Emulator, adb, and PICO CLI (npm: @pic
     python3 tools/walk.py other      # only the second, shorter walk
 It clears the app's data first. Every line it prints was read back from the running app.
 """
-import json, os, subprocess, sys, time
+import json, os, shutil, subprocess, sys, time
 
-CLI = os.environ.get("PICO_CLI", "pico-cli")
+CLI = shutil.which(os.environ.get("PICO_CLI", "pico-cli")) or sys.exit("PICO CLI not found: npm install -g @picoxr/pico-cli, or set PICO_CLI")
 APP = "live.automateai.stillhere"
 SET_TEXT = 2097152
 failed = 0
@@ -31,7 +31,8 @@ def heard():
 
 
 def find(words, nodes):
-    return next((n for n in nodes if words in n["name"].replace("\n", " ")), None)
+    """The node whose words contain every part of [words]; "..." stands for what depends on the day."""
+    return next((n for n in nodes if all(w in n["name"].replace("\n", " ") for w in words.split("..."))), None)
 
 
 def expect(words, wait=6.0, gone=False):
@@ -66,6 +67,11 @@ def do(words, action, text=None):
     print(f"> {words}: {text or action}" + ("" if status == "SUCCESS" else f"  ({status})"), flush=True)
 
 
+def head(where):
+    subprocess.run([CLI, "camera", *where, "--format", "json"], capture_output=True, timeout=40)
+    print("> the head: " + " ".join(where[2:] or ["back to the bed"]), flush=True)
+
+
 def adb(*args):
     return subprocess.run(["adb", "shell", *args], capture_output=True, text=True).stdout
 
@@ -79,18 +85,23 @@ def story():
     print("The story: one of the three is over")
     start(fresh=True)
     expect("Leo waves at the garbage truck. Every Monday, from this window.", 15)
-    do("Leo waves", "turn it over")
-    expect("maybe. It is only pencil.")
     do("Mom's call", "turn it over")
     expect("The last time Mom called: nothing is written.")
     do("One more chapter", "turn it over")
+    expect("The last time Leo asked for one more: ")
     do("Leo asked for one more", "Rub the date out")
-    expect("One of these has already happened for the last time.", 12)
+    expect("One of the three has already happened for the last time.", 12)
     expect("One more chapter. T", 12)
     expect("Mom's call. ", 12)
-    expect("The last time Leo ran to wave: ")
+    expect("Leo waves at the garbage truck. Every Monday, from this window. It is dark.")
+    head(["move", "--text", "turn left 45 degrees"])
+    do("Leo waves", "turn it over")
+    expect("Leo ran to wave: Dec 7, maybe. It is only pencil.")
     do("Leo ran to wave", "Make it ink, for good")
-    expect("in ink. He's seven now. The truck still comes.")
+    expect("Dec 7, in ink. He's seven now. It is dark.")
+    expect("A truck stops outside. Somebody waves.", 20)
+    expect("The truck still comes.", 25)
+    head(["reset"])
     do("An empty place", "hang a note of your own here") if expect("An empty place in the room", 15) else None
     expect("One thing that still happens here")
     do("One thing that still happens here", "set_text", "Coffee with Dad")
@@ -119,7 +130,11 @@ def other_day():
         do(name, "turn it over")
         do(back, "Rub the date out")
     do("Mom's call", "turn it over")
-    expect("All three of these still happen.", 12)
+    expect("All three still happen.", 12)
+    # nobody turns to the window this time: the driver waits, the room says where to look, and then he waves anyway
+    expect("Look to the window.", 20)
+    expect("A truck stops outside. Somebody waves.", 25)
+    expect("Leo waves at the garbage truck. T...Its lamp is on.", 30)
 
 
 t = time.time()

@@ -1,6 +1,8 @@
 package live.automateai.stillhere.core
 
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -25,7 +27,7 @@ class RulesTest {
         return Rules.rub(h, B, 1f)
     }
 
-    private fun evening() = Rules.evening(walked())
+    private fun evening() = Rules.evening(walked(), today)
 
     @Test
     fun `ink never comes off`() {
@@ -77,7 +79,7 @@ class RulesTest {
         assertFalse(Rules.dayIsOver(h))
         h = Rules.turn(h, B)
         assertFalse("the pencil is still there", Rules.dayIsOver(h))
-        assertSame(h, Rules.evening(h))
+        assertSame(h, Rules.evening(h, today))
         assertTrue(Rules.dayIsOver(Rules.rub(h, B, 1f)))
         assertTrue("inking settles the doubt too", Rules.dayIsOver(Rules.hold(h, B, 2000, today)))
     }
@@ -86,7 +88,7 @@ class RulesTest {
     fun `the note that is over can be left for the dark, and is found there`() {
         var h = Rules.rub(Rules.turn(Rules.turn(day, B), S), B, 1f)
         assertTrue(Rules.dayIsOver(h))
-        h = Rules.evening(h)
+        h = Rules.evening(h, today)
         assertTrue(h.evening)
         assertFalse("it still shows its face", h[W]!!.turned)
         assertEquals(Hint.WHICH_ONE, Rules.hint(h))
@@ -119,12 +121,12 @@ class RulesTest {
     @Test
     fun `the dark room counts what is over`() {
         val rubbed = Rules.rub(walked(), W, 1f)
-        assertTrue(Rules.evening(rubbed).evening)
-        assertTrue("nothing over", Rules.darkLine(rubbed).startsWith("All three of these"))
-        assertTrue("the window", Rules.darkLine(walked()).startsWith("One of these"))
+        assertTrue(Rules.evening(rubbed, today).evening)
+        assertTrue("nothing over", Rules.darkLine(rubbed).startsWith("All three"))
+        assertTrue("the window", Rules.darkLine(walked()).startsWith("One of the three"))
         var h = Rules.turn(Rules.turn(Rules.turn(day, W), B), S)
         h = Rules.hold(h, B, 2000, today)
-        assertTrue("the window and the bed", Rules.darkLine(h).startsWith("Two of these"))
+        assertTrue("the window and the bed", Rules.darkLine(h).startsWith("Two of the three"))
         assertSame("a blank sample cannot be dated", h[S]!!.mark, Rules.hold(h, S, 2000, today)[S]!!.mark)
     }
 
@@ -136,17 +138,17 @@ class RulesTest {
                 h = Rules.turn(h, id)
                 if (id == B) h = Rules.rub(h, B, 1f)
             }
-            assertTrue("$order", Rules.evening(h).evening)
+            assertTrue("$order", Rules.evening(h, today).evening)
         }
     }
 
     @Test
-    fun `in the evening living notes face the room and the gone one keeps its back`() {
+    fun `in the evening every note faces the room, also the one that was read by day`() {
         val h = evening()
         assertFalse(h[B]!!.turned)
         assertFalse(h[S]!!.turned)
-        assertTrue(h[W]!!.turned)
-        assertFalse("evening happens once", Rules.dayIsOver(h))
+        assertFalse(h[W]!!.turned)
+        assertFalse("the first evening comes once", Rules.dayIsOver(h))
     }
 
     @Test
@@ -197,9 +199,22 @@ class RulesTest {
         assertEquals(Hint.PENCIL_LEFT, Rules.hint(h))
         h = Rules.rub(h, B, 1f)
         assertNull(Rules.hint(h))
-        h = Rules.evening(h)
+        h = Rules.evening(h, today)
         assertEquals(Hint.WHAT_STILL_HAPPENS, Rules.hint(h))
         assertNull(Rules.inviting(h))
         assertNull(Rules.hint(Rules.hang(h, "Pancakes", Rhythm.UNSAID, spot)))
+    }
+
+    @Test
+    fun `the first evening comes at any hour, every later one at six`() {
+        fun at(day: Int, hour: Int) = ZonedDateTime.of(2027, 2, day, hour, 0, 0, 0, ZoneId.of("America/Chicago"))
+        assertFalse(Rules.dark(day, at(3, 23)))
+        val h = evening()
+        assertTrue("read at ten in the morning", Rules.dark(h, at(3, 10)))
+        assertTrue("past midnight it is still that night", Rules.dark(h, at(4, 1)))
+        assertFalse("then it is morning", Rules.dark(h, at(4, 8)))
+        assertFalse(Rules.dark(h, at(4, 17)))
+        assertTrue(Rules.dark(h, at(4, 18)))
+        assertTrue("a home written down by an older build stays in its evening", Rules.dark(h.copy(eveningOn = null), at(9, 10)))
     }
 }

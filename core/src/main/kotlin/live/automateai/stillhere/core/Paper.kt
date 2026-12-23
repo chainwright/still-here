@@ -19,6 +19,7 @@ object Paper {
         p["version"] = VERSION
         p["seeded"] = home.seededOn.toString()
         p["evening"] = home.evening.toString()
+        p["eveningOn"] = home.eveningOn?.toString() ?: ""
         p["notes"] = home.notes.joinToString(",") { it.id }
         for (n in home.notes) {
             fun put(k: String, v: String) { p["${n.id}.$k"] = v }
@@ -50,6 +51,7 @@ object Paper {
                 Home(
                     seededOn = LocalDate.parse(p.getProperty("seeded")),
                     evening = p.getProperty("evening").toBooleanStrict(),
+                    eveningOn = p.getProperty("eveningOn", "").ifEmpty { null }?.let(LocalDate::parse),
                     notes = ids.map { note(p, it) },
                 )
             }

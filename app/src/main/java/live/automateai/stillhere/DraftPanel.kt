@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,7 +34,6 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -61,13 +61,13 @@ import live.automateai.stillhere.core.Sample
 
 /** The room itself can be clicked: that is where a note of your own goes. */
 @Composable
-fun Air(open: Boolean, onPlace: (Offset) -> Unit) {
-    val middle = with(LocalDensity.current) { Offset(300.dp.toPx(), 250.dp.toPx()) }
+fun Air(open: Boolean, side: String, onPlace: (Offset) -> Unit) {
+    val middle = Offset(AIR_PX.width / 2f, AIR_PX.height / 2f)
     val spoken = if (!open) Modifier else Modifier.semantics {
-        contentDescription = "An empty place in the room"
+        contentDescription = if (side == "ahead") "An empty place in the room" else "An empty place to the $side"
         onClick("hang a note of your own here") { onPlace(middle); true }
     }
-    Box(Modifier.size(600.dp, 500.dp).then(spoken).pointerInput(Unit) { detectTapGestures { onPlace(it) } })
+    Box(Modifier.fillMaxSize().then(spoken).pointerInput(Unit) { detectTapGestures { onPlace(it) } })
 }
 
 /** A blank note, held up to the chosen place. One sentence; the day is heard in it, or circled by hand. */
@@ -118,8 +118,8 @@ fun DraftPanel(keeper: Keeper, now: ZonedDateTime) {
                 }
             },
         )
-        // The days are asked for only when the sentence did not say one.
-        if (text.isNotBlank() && !Hearing.rhythm(text).known) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        // The days that were heard in the sentence are circled. If one was heard wrong, a click puts it right.
+        if (text.isNotBlank()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (day in DayOfWeek.values()) {
                 val on = rhythm.known && (rhythm.days.isEmpty() || day in rhythm.days)
                 Box(
@@ -174,13 +174,13 @@ fun WallWords(keeper: Keeper) {
     var line by remember { mutableStateOf<String?>(null) }
     var shown by remember { mutableStateOf("") }
     val hint = Rules.hint(home)
-    LaunchedEffect(hint, home.evening, keeper.draft == null, keeper.wall, keeper.lights, keeper.fresh, home[Sample.WINDOW]?.mark) {
+    LaunchedEffect(hint, home.evening, keeper.draft == null, keeper.wall, keeper.lights, keeper.fresh, home[Sample.WINDOW]?.mark, keeper.passing, keeper.truckCame) {
         keeper.wall?.let {
             line = it
             return@LaunchedEffect
         }
         line = null
-        if (keeper.fresh != null) return@LaunchedEffect
+        if (keeper.fresh != null || keeper.passing) return@LaunchedEffect
         if (keeper.draft != null) {
             delay(700)
             line = "One thing that still happens here."
@@ -205,12 +205,13 @@ fun WallWords(keeper: Keeper) {
                 if (keeper.lights >= 2) {
                     delay(5_000)
                     line = "Which one?"
+                    delay(7_000)
+                    line = "Look left,\nby the window."
                 }
             Hint.WHAT_STILL_HAPPENS ->
                 if (keeper.lights >= 2) {
                     // the back that has just been found in the dark is read, and settled, first
-                    val w = home[Sample.WINDOW]
-                    delay(if (w?.turned != true) 500 else if (w.mark == Mark.PENCIL) 20_000 else 8_000)
+                    delay(if (home[Sample.WINDOW]?.mark == Mark.PENCIL) 25_000 else if (keeper.truckCame) 1_800 else return@LaunchedEffect)
                     line = "What still happens in your home?\nPick a place for it."
                 }
             null -> {}
@@ -219,7 +220,7 @@ fun WallWords(keeper: Keeper) {
     line?.let { shown = it }
     val a by animateFloatAsState(if (line != null) 1f else 0f, tween(700), label = "words")
     if (a == 0f) return
-    val dusk by animateFloatAsState(if (home.evening) 1f else 0f, tween(1_200), label = "dusk")
+    val dusk by animateFloatAsState(if (keeper.dark) 1f else 0f, tween(1_200), label = "dusk")
     val light = dusk > 0.5f
     Column(Modifier.size(720.dp, 210.dp).semantics { liveRegion = LiveRegionMode.Polite }.graphicsLayer { alpha = a }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(

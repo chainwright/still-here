@@ -1,6 +1,7 @@
 package live.automateai.stillhere.core
 
 import java.time.LocalDate
+import java.time.ZonedDateTime
 
 /** The only ways a note can change. Nothing turns to ink without a person's hand. */
 object Rules {
@@ -14,6 +15,9 @@ object Rules {
     const val MAX_OWN = 6
 
     const val MAX_TITLE = 60
+
+    const val DUSK_HOUR = 18
+    const val DAWN_HOUR = 5
 
     fun turn(home: Home, id: String): Home = home.change(id) { it.copy(turned = !it.turned, read = true) }
 
@@ -61,18 +65,21 @@ object Rules {
         !home.evening && home.samples.all { it.read || it.past || it.mark == Mark.INK } && home.samples.none { it.mark == Mark.PENCIL && !it.past }
 
     /**
-     * Evening, for good. A separate step, so the last back can be read before the room changes. The living notes turn
-     * their faces back to the room: that is where the next time is written.
+     * The first evening. A separate step, so the last back can be read before the room changes. Every note turns its face
+     * back to the room: that is where the next time is written, and the one that is over is still to be found.
      */
-    fun evening(home: Home): Home =
-        if (!dayIsOver(home)) home
-        else home.copy(evening = true, notes = home.notes.map { if (it.alive) it.copy(turned = false) else it })
+    fun evening(home: Home, on: LocalDate): Home =
+        if (!dayIsOver(home)) home else home.copy(evening = true, eveningOn = on, notes = home.notes.map { it.copy(turned = false) })
+
+    /** Whether the room is dark now. The first evening comes when the notes have been read; every later one at six. */
+    fun dark(home: Home, now: ZonedDateTime): Boolean =
+        home.evening && (home.eveningOn == null || now.toLocalDate() == home.eveningOn || now.hour >= DUSK_HOUR || now.hour < DAWN_HOUR)
 
     /** What the dark room says before the lamps: how many of the three are over. Rubbing the window's date out can leave none; Mom's blank back can't be dated, so never all three. */
     fun darkLine(home: Home): String = when (home.samples.count { !it.alive }) {
-        0 -> "All three of these\nstill happen."
-        1 -> "One of these has already\nhappened for the last time."
-        else -> "Two of these have already\nhappened for the last time."
+        0 -> "All three\nstill happen."
+        1 -> "One of the three has already\nhappened for the last time."
+        else -> "Two of the three have already\nhappened for the last time."
     }
 
     /** The one line of help, or null when the room needs no words. */

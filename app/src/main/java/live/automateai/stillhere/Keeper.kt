@@ -8,9 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.util.concurrent.Executors
 import live.automateai.stillhere.core.Home
+import live.automateai.stillhere.core.Mark
 import live.automateai.stillhere.core.Paper
+import live.automateai.stillhere.core.Rules
 import live.automateai.stillhere.core.Sample
 import live.automateai.stillhere.core.Spot
 
@@ -38,7 +41,19 @@ class Keeper(context: Context) {
     /** A line the room says now, whatever else it would say. */
     var wall: String? by mutableStateOf(null)
 
-    /** The truck has been by today. */
+    /** The minute it is, for everything that says when. */
+    var now: ZonedDateTime by mutableStateOf(ZonedDateTime.now())
+
+    val dark: Boolean
+        get() = Rules.dark(home, now)
+
+    /** The truck is outside. Until it has gone the room asks for nothing else. */
+    var passing by mutableStateOf(false)
+
+    /** The driver has waved. If the last wave turned out not to be the last, this is when its lamp comes on. */
+    var waved by mutableStateOf(false)
+
+    /** The truck has been and gone. */
     var truckCame by mutableStateOf(false)
 
     @Volatile var roomOpen = false
@@ -52,7 +67,8 @@ class Keeper(context: Context) {
         }
         if (kept != null) home = kept
         if (home.evening) lights = 2
-        truckCame = home[Sample.WINDOW]?.read == true
+        truckCame = home.evening && home[Sample.WINDOW]?.mark != Mark.PENCIL
+        waved = truckCame
         Log.i(TAG, "home: kept=${kept != null} evening=${home.evening} own=${home.own.map { it.title }}")
         if (kept == null) write(home)
     }

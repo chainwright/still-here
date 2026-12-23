@@ -14,7 +14,7 @@ class PaperTest {
     private fun lived(): Home {
         var h = day
         for (n in day.notes) h = Rules.turn(h, n.id)
-        h = Rules.evening(Rules.rub(h, Sample.BED, 1f))
+        h = Rules.evening(Rules.rub(h, Sample.BED, 1f), LocalDate.of(2027, 2, 3))
         return Rules.hang(h, "Папа = pancakes, \"№1\": 100% \\ #now", Rhythm(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), LocalTime.of(9, 5)), Spot(-0.123f, 1.9f, -2.4f))
     }
 
@@ -29,7 +29,7 @@ class PaperTest {
     @Test
     fun `the dates stay where they were on the first launch`() {
         val kept = Paper.read(Paper.write(day))!!
-        assertEquals(LocalDate.of(2026, 12, 14), kept[Sample.WINDOW]!!.markDate)
+        assertEquals(LocalDate.of(2026, 12, 7), kept[Sample.WINDOW]!!.markDate)
         assertEquals(DayOfWeek.MONDAY, kept[Sample.WINDOW]!!.markDate!!.dayOfWeek)
     }
 
@@ -42,5 +42,11 @@ class PaperTest {
         for (cut in good.indices step 37) Paper.read(good.take(cut))
         assertTrue(good.lines().any { it.startsWith("own0.") })
         assertNull(Paper.read(good.lines().filterNot { it.startsWith("own0.mark=") }.joinToString("\n")))
+    }
+
+    @Test
+    fun `a home from before the later evenings can still be read`() {
+        val old = Paper.write(lived()).lines().filterNot { it.startsWith("eveningOn=") }.joinToString("\n")
+        assertEquals(lived().copy(eveningOn = null), Paper.read(old))
     }
 }

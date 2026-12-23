@@ -39,7 +39,9 @@ class VoiceTest {
         val bed = Rules.rub(Rules.turn(day, Sample.BED), Sample.BED, 1f)
         assertTrue(say(bed, Sample.BED).endsWith("nothing is written. Nothing to write here yet."))
         val ink = Rules.hold(Rules.turn(day, Sample.WINDOW), Sample.WINDOW, 2000, today)
-        assertTrue(say(ink.copy(evening = true), Sample.WINDOW, lamp = false).endsWith("He's seven now. The truck still comes. It is dark."))
+        val dark = ink.copy(evening = true)
+        assertTrue("not before it has come", say(dark, Sample.WINDOW, lamp = false).endsWith("He's seven now. It is dark."))
+        assertTrue(Voice.note(dark[Sample.WINDOW]!!, true, false, now, truckCame = true).endsWith("He's seven now. The truck still comes. It is dark."))
     }
 
     @Test

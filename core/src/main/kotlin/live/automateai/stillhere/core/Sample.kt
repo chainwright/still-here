@@ -3,13 +3,15 @@ package live.automateai.stillhere.core
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.temporal.TemporalAdjusters
 
-/** The sample home: three notes of a parent of a seven-year-old. Dates are fixed on the first launch and then stay. */
+/** The sample home: three notes of a parent of a seven-year-old. What is written on the backs is kept from the first launch on. */
 object Sample {
     const val WINDOW = "window"
     const val BED = "bed"
     const val SHELF = "shelf"
+
+    /** The truck comes on Mondays, so the last wave was on one. */
+    private val LAST_WAVE = LocalDate.of(2026, 12, 7)
 
     fun home(today: LocalDate): Home =
         Home(
@@ -23,8 +25,7 @@ object Sample {
                         rhythm = Rhythm(setOf(DayOfWeek.MONDAY)),
                         prompt = "The last time Leo ran to wave",
                         mark = Mark.PENCIL,
-                        // The truck comes on Mondays, so the last wave was on one.
-                        markDate = today.minusWeeks(7).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
+                        markDate = LAST_WAVE,
                         after = "He's seven now.",
                     ),
                     Note(

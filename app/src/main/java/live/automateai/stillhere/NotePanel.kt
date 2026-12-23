@@ -158,26 +158,7 @@ private fun sheetOf(note: Note) =
 
 /** Whether this note's lamp is on this evening. */
 fun Keeper.shines(note: Note) =
-    note.alive && when (note.id) { Sample.BED -> lights >= 1; Sample.SHELF -> lights >= 2; else -> true }
-
-/** The truck's amber lamp on the curtain, while it passes. */
-@Composable
-fun Beacon(passing: Boolean, evening: Boolean) {
-    val day by animateFloatAsState(if (evening) 0f else 1f, tween(900), label = "day")
-    if (!passing) return
-    val t = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { t.animateTo(1f, tween(Truck.PASS_MS, easing = androidx.compose.animation.core.LinearEasing)) }
-    val brush = remember { Brush.radialGradient(listOf(Color(0xCCFF9A2E), Color(0x40FF8A1E), Color(0x00FF8A1E))) }
-    Box(
-        Modifier.size(400.dp, 500.dp)
-            .graphicsLayer {
-                val near = (1f - kotlin.math.abs(t.value - Truck.NEAREST) / 0.24f).coerceAtLeast(0f)
-                val blink = kotlin.math.max(0f, kotlin.math.sin(2 * Math.PI * t.value * Truck.PASS_MS / 1100).toFloat())
-                alpha = near * blink * 0.85f * day
-            }
-            .background(brush)
-    )
-}
+    note.alive && when (note.id) { Sample.BED -> lights >= 1; Sample.SHELF -> lights >= 2; Sample.WINDOW -> waved; else -> true }
 
 /** The soft shadow a sheet drops behind itself. */
 @Composable
@@ -214,7 +195,7 @@ class Rubbing {
 @Composable
 fun NotePanel(keeper: Keeper, body: Body, now: ZonedDateTime) {
     val note = keeper.home[body.id] ?: return
-    val evening = keeper.home.evening
+    val evening = keeper.dark
     // a lamp warms up, also under a note that has just been hung
     var drawn by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { drawn = true }
@@ -224,7 +205,7 @@ fun NotePanel(keeper: Keeper, body: Body, now: ZonedDateTime) {
     val away = keeper.fresh != null && keeper.fresh != note.id
     val dark by animateFloatAsState(if (evening && drawn && !on) (if (note.turned) 0.2f else 0.42f) else if (away) 0.3f else 0f, tween(if (on || away) 900 else 2_600), label = "dark")
     val rubbing = remember(note.id) { Rubbing() }
-    val spoken = Modifier.clearAndSetSemantics { voice(keeper, note, Voice.note(note, evening, on, now)) }
+    val spoken = Modifier.clearAndSetSemantics { voice(keeper, note, Voice.note(note, evening, on, now, keeper.truckCame)) }
     Sheet(lit, dark, spoken.pointerInput(note.id) { hands(keeper, note.id, rubbing) }, sheetOf(note)) {
         if (body.backShows) Back(keeper, note, rubbing) else Front(note, lit, now)
     }
@@ -294,12 +275,11 @@ private fun ColumnScope.Back(keeper: Keeper, note: Note, rubbing: Rubbing) {
             // nothing under the date until it has been read
             var asked by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { delay(7_000); asked = true }
-            // By day the truck is heard and then named. At night nothing passes, so the note says it by itself.
-            var settled by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { delay(3_000); settled = keeper.home.evening }
-            val truck = note.id == Sample.WINDOW && (keeper.truckCame || settled)
-            if (note.rubbedInVain || asked || settled && truck)
-                Small(if (truck && (settled || note.rubbedInVain)) "The truck still comes." else if (note.rubbedInVain) "Ink stays." else "Try to rub it out.")
+            // The truck is seen first and named afterwards.
+            val truck = note.id == Sample.WINDOW && keeper.truckCame
+            val coming = note.id == Sample.WINDOW && keeper.dark && !keeper.truckCame
+            if (truck || note.rubbedInVain || asked && !coming)
+                Small(if (truck) "The truck still comes." else if (note.rubbedInVain) "Ink stays." else "Try to rub it out.")
             if (note.own) TakeDown(keeper, note)
         }
         Mark.PENCIL -> Small("Only pencil. Rub it out, or hold to make it ink.")

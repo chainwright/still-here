@@ -26,7 +26,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import live.automateai.stillhere.core.Mark
 import live.automateai.stillhere.core.Placing
 import live.automateai.stillhere.core.Rules
 import live.automateai.stillhere.core.Sample
@@ -49,7 +49,7 @@ private fun spot(v: Vector3) = Spot(v.x, v.y, v.z)
 /** The sample home is laid out for the emulator's bedroom: window on the left, bed ahead, shelves on the right. */
 private val SAMPLE_SPOTS =
     mapOf(
-        Sample.WINDOW to spot(at(-23.5f, 0f, 2.25f)),
+        Sample.WINDOW to spot(at(-43.5f, 0f, 2.25f)), // by the curtain, and out of sight from where the person starts
         Sample.BED to spot(at(0f, -12f, 2.9f)),
         Sample.SHELF to spot(at(25f, 1f, 2.5f)),
     )
@@ -58,11 +58,12 @@ private val OWN_IDS = (0 until Rules.MAX_OWN).map { "own$it" }
 private val NOTE_IDS = SAMPLE_SPOTS.keys.toList() + OWN_IDS
 
 // Depths, nearest first: notes 2.3 to 2.9 m, the words, the clickable air behind every note, the glow, the dusk.
-private const val AIR_Z = -3f
+private const val AIR_AT = 3f
 private const val AIR_SCALE = 11f
 private const val GLOW_AT = 3.35f
 
-private const val DUSK_AT = 4.2f
+/** Behind the curtain, so the light on the cloth lies over the dark. */
+private const val DUSK_AT = 6f
 
 /** Measured on the seams of the dark: a panel is exactly 0.4 mm per pixel, and these must meet. */
 private const val DUSK_M_PER_PX = 0.0004f
@@ -77,10 +78,11 @@ private val DUSK_WALLS =
     )
 
 private const val NOT_YET = "Not yet."
+private const val LOOK = "Look to the window."
 
-/** How far from the person a note of their own hangs. */
-private const val OWN_Z = -2.4f
-val AIR_PX = IntSize(1200, 1000)
+/** The places one can click: ahead, to the left and to the right. They meet at the corners. */
+private val AIR = mapOf("ahead" to 0f, "left" to -90f, "right" to 90f)
+val AIR_PX = IntSize(1330, 1000)
 val NOTE_PX = IntSize(752, 544)
 private val THREAD_PX = IntSize(16, 192)
 private val SHADE_PX = IntSize(920, 712)
@@ -158,10 +160,10 @@ class Body(val id: String) {
 fun Room(keeper: Keeper) {
     val context = LocalContext.current
     val home = keeper.home
-    val truck = remember { Truck(context.applicationContext) }
+    val street = remember { Street(context.applicationContext) }
     val bodies = remember { NOTE_IDS.associateWith(::Body) }
     val rig = remember { Rig(keeper) }
-    var now by remember { mutableStateOf(ZonedDateTime.now()) }
+    val now = keeper.now
     var ready by remember { mutableStateOf(false) }
     var root by remember { mutableStateOf<Entity?>(null) }
     val anchor = remember { Anchor(context.applicationContext) }
@@ -171,7 +173,7 @@ fun Room(keeper: Keeper) {
         rig.start(context)
         onDispose {
             rig.stop(context)
-            truck.entity.stopAllAudio()
+            street.truck.stopAllAudio()
             keeper.roomOpen = false
             keeper.draft = null
             keeper.leaving = false
@@ -179,26 +181,21 @@ fun Room(keeper: Keeper) {
     }
     LaunchedEffect(Unit) {
         while (true) {
-            now = ZonedDateTime.now()
+            keeper.now = ZonedDateTime.now()
             delay(5_000)
         }
     }
-    // The truck still comes: after the hand has learned that the ink stays, or in its own time.
-    val windowRead = home[Sample.WINDOW]?.read == true
-    val rubbed = home[Sample.WINDOW]?.rubbedInVain == true
-    var passing by remember { mutableStateOf(false) }
-    LaunchedEffect(windowRead, rubbed) {
-        if (windowRead && !keeper.truckCame && !passing && !keeper.home.evening) { // no garbage truck comes at night
-            delay(if (rubbed) 1_600 else 10_000)
-            if (!keeper.home.evening) passing = true
-        }
-    }
-    LaunchedEffect(passing) {
-        if (passing) {
-            launch { delay(4_000); keeper.truckCame = true }
-            truck.pass()
-            passing = false
-        }
+    // The note by the window has been settled, for good or for now: the truck still comes.
+    val settled = keeper.dark && keeper.lights >= 2 && home[Sample.WINDOW]?.mark != Mark.PENCIL
+    LaunchedEffect(settled, ready) {
+        if (!settled || !ready || keeper.truckCame) return@LaunchedEffect
+        keeper.passing = true
+        delay(2_200) // the ink is read first
+        street.pass(root, lookOver = { keeper.wall = if (it) LOOK else null }, waved = { keeper.waved = true })
+        keeper.waved = true
+        keeper.truckCame = true
+        delay(1_500)
+        keeper.passing = false
     }
     // First the dark, with every note out. Then one line. Only then the lamps of what is still alive, one at a time.
     LaunchedEffect(home.evening) {
@@ -234,7 +231,8 @@ fun Room(keeper: Keeper) {
     LaunchedEffect(Rules.dayIsOver(home)) {
         if (Rules.dayIsOver(home)) {
             delay(3_600)
-            keeper.change(Rules::evening)
+            keeper.now = ZonedDateTime.now()
+            keeper.change { Rules.evening(it, keeper.now.toLocalDate()) }
         }
     }
     for (body in bodies.values) {
@@ -268,17 +266,17 @@ fun Room(keeper: Keeper) {
         draftBody.hang(if (keeper.leaving) s?.towards(s.z * 1.015f) else s)
     }
     val glows = remember { HashMap<String, Entity>() }
-    LaunchedEffect(ready, home, keeper.lights) {
+    LaunchedEffect(ready, home, keeper.lights, keeper.waved, keeper.dark) {
         if (ready) for ((id, e) in glows) {
             val n = home[id]
             val s = n?.spot ?: SAMPLE_SPOTS[id]
-            e.enable(home.evening && n != null && keeper.shines(n) && s != null)
+            e.enable(keeper.dark && n != null && keeper.shines(n) && s != null)
             if (s != null) placeBehind(e, s)
         }
     }
-    var air by remember { mutableStateOf<Entity?>(null) }
-    val open = Rules.canHang(home) && keeper.lights >= 2 && keeper.fresh == null
-    LaunchedEffect(ready, open) { if (ready) air?.enable(open) }
+    val air = remember { ArrayList<Entity>() }
+    val open = Rules.canHang(home) && keeper.lights >= 2 && keeper.fresh == null && !keeper.passing
+    LaunchedEffect(ready, open) { if (ready) for (e in air) e.enable(open) }
 
     SpatialView(
         initial = { content, attachments ->
@@ -287,7 +285,7 @@ fun Room(keeper: Keeper) {
             content.addEntity(world)
             world.hide() // until it is back in its place
             rig.furnish(context, world)
-            world.addChild(truck.entity)
+            street.addTo(world)
             fun panel(id: String, where: Vector3, scale: Float): Entity? =
                 attachments.entity(id)?.also { e ->
                     e.components[TransformComponent::class.java]?.apply {
@@ -302,8 +300,13 @@ fun Room(keeper: Keeper) {
                     ?.components?.get(TransformComponent::class.java)?.setEulerAngles(EulerAngles(w.pitch, w.yaw, 0f))
             }
             panel("words", at(0f, 19f, 2.9f), 2.8f)
-            panel("beacon", at(-31f, 3f, 3.2f), 3.4f)
-            air = panel("air", Vector3(0f, Placing.EYE, AIR_Z), AIR_SCALE)
+            panel("curtain", Curtain.AT, Curtain.M_WIDE / (Curtain.PX.width * M_PER_PX))?.components?.get(TransformComponent::class.java)?.setEulerAngles(EulerAngles(0f, 90f, 0f))
+            panel("wall_light", at(-24f, 2f, 4.6f), 4.2f)
+            for ((side, facing) in AIR)
+                panel("air_$side", at(facing, 0f, AIR_AT), AIR_SCALE)?.let {
+                    it.components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(0f, -facing, 0f))
+                    air += it
+                }
             for (id in NOTE_IDS) {
                 panel("glow_$id", at(0f, 0f, 2.7f), 2.6f)?.let { glows[id] = it }
                 bodies.getValue(id).shade = panel("shade_$id", at(0f, 0f, 2.45f), NOTE_SCALE)
@@ -318,23 +321,24 @@ fun Room(keeper: Keeper) {
             ready = true
         },
         attachments = {
-            for (i in DUSK_WALLS.indices) AttachmentPanel("dusk_$i", DUSK_PX, CENTER) { Dusk(keeper.home.evening) }
+            for (i in DUSK_WALLS.indices) AttachmentPanel("dusk_$i", DUSK_PX, CENTER) { Dusk(keeper.dark) }
             AttachmentPanel("words", IntSize(1440, 420), CENTER) { WallWords(keeper) }
-            AttachmentPanel("beacon", IntSize(800, 1000), CENTER) { Beacon(passing, keeper.home.evening) }
-            AttachmentPanel("air", AIR_PX, CENTER) {
-                Air(open) { p ->
-                    val clicked = Placing.onPanel(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, Placing.EYE, AIR_Z).towards(OWN_Z)
+            AttachmentPanel("curtain", Curtain.PX, CENTER) { CurtainLight(street) }
+            AttachmentPanel("wall_light", IntSize(1400, 1000), CENTER) { WallLight(street) }
+            for ((side, facing) in AIR) AttachmentPanel("air_$side", AIR_PX, CENTER) {
+                Air(open, side) { p ->
+                    val clicked = Placing.within(Placing.onWall(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, AIR_AT, facing))
                     val hung = keeper.home.notes.mapNotNull { it.spot ?: SAMPLE_SPOTS[it.id] }.map { Placing.taken(it, HALF_W, HALF_H) }
                     keeper.draft = Placing.free(clicked, HALF_W, HALF_H, hung + WORDS)
                 }
             }
             for (id in NOTE_IDS) {
-                AttachmentPanel("glow_$id", IntSize(1000, 800), CENTER) { Glow(keeper.home.evening && keeper.home[id]?.let(keeper::shines) == true) }
-                AttachmentPanel("shade_$id", SHADE_PX, CENTER) { Shade(keeper.home.evening) }
+                AttachmentPanel("glow_$id", IntSize(1000, 800), CENTER) { Glow(keeper.dark && keeper.home[id]?.let(keeper::shines) == true) }
+                AttachmentPanel("shade_$id", SHADE_PX, CENTER) { Shade(keeper.dark) }
                 AttachmentPanel("thread_$id", THREAD_PX, CENTER) { Thread() }
                 AttachmentPanel(id, NOTE_PX, CENTER) { NotePanel(keeper, bodies.getValue(id), now) }
             }
-            AttachmentPanel("shade_draft", SHADE_PX, CENTER) { Shade(keeper.home.evening) }
+            AttachmentPanel("shade_draft", SHADE_PX, CENTER) { Shade(keeper.dark) }
             AttachmentPanel("thread_draft", THREAD_PX, CENTER) { Thread() }
             AttachmentPanel("draft", NOTE_PX, CENTER) { DraftPanel(keeper, now) }
         },
