@@ -1,6 +1,8 @@
 package live.automateai.stillhere
 
 import android.app.Application
+import android.content.pm.PackageManager
+import android.os.Bundle
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +24,16 @@ import kotlinx.coroutines.delay
 const val TAG = "StillHere"
 const val ROOM = "room"
 
-class LaunchActivity : SpatialLaunchActivity()
+class LaunchActivity : SpatialLaunchActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // For one thing only: so that the driver can see a person wave back. Everything works without it, so it is asked once.
+        val asked = getSharedPreferences("asked", MODE_PRIVATE)
+        if (checkSelfPermission(HANDS) == PackageManager.PERMISSION_GRANTED || asked.getBoolean(HANDS, false)) return
+        asked.edit().putBoolean(HANDS, true).apply()
+        requestPermissions(arrayOf(HANDS), 1)
+    }
+}
 
 class StillHereApp : Application() {
     lateinit var keeper: Keeper

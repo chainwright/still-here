@@ -31,6 +31,10 @@ class HearingTest {
         check("Mum calls Sunday 19:50", setOf(SUNDAY), LocalTime.of(19, 50))
         check("tea at 4pm", emptySet(), LocalTime.of(16, 0))
         check("12 am snack", emptySet(), LocalTime.MIDNIGHT)
+        check("Friday movie night 7:30", setOf(FRIDAY), LocalTime.of(19, 30))
+        check("bedtime story 8:15", emptySet(), LocalTime.of(20, 15))
+        check("Friday breakfast 7:30", setOf(FRIDAY), LocalTime.of(7, 30))
+        check("the night train on Friday 07:30", setOf(FRIDAY), LocalTime.of(7, 30))
         check("12:15 pm lunch call", emptySet(), LocalTime.of(12, 15))
     }
 

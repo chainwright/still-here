@@ -200,6 +200,13 @@ fun Room(keeper: Keeper) {
         delay(1_500)
         keeper.passing = false
     }
+    // Every other Monday evening he comes by himself, and the room asks for nothing.
+    LaunchedEffect(ready, keeper.truckDue) {
+        if (!ready || !keeper.truckDue) return@LaunchedEffect
+        delay(6_000)
+        street.pass(root, lookOver = {}, waved = {})
+        keeper.truckDue = false
+    }
     // First the dark, with every note out. Then one line. Only then the lamps of what is still alive, one at a time.
     LaunchedEffect(home.evening) {
         if (home.evening && keeper.lights < 2) {

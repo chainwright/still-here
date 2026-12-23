@@ -77,7 +77,11 @@ def adb(*args):
 
 
 def start(fresh):
-    adb("pm", "clear", APP) if fresh else adb("am", "force-stop", APP)
+    if fresh:
+        adb("pm", "clear", APP)
+        adb("pm", "grant", APP, "com.picovr.permission.HAND_TRACKING")  # the question a person answers on the first launch
+    else:
+        adb("am", "force-stop", APP)
     adb("am", "start", "-n", APP + "/.LaunchActivity")
 
 
@@ -100,6 +104,8 @@ def story():
     do("Leo ran to wave", "Make it ink, for good")
     expect("Dec 7, in ink. He's seven now. It is dark.")
     expect("A truck stops outside. Somebody waves.", 20)
+    do("A truck stops outside", "wave back")
+    expect("The driver has seen you. He waves again.")
     expect("The truck still comes.", 25)
     head(["reset"])
     do("An empty place", "hang a note of your own here") if expect("An empty place in the room", 15) else None
@@ -131,7 +137,7 @@ def other_day():
         do(back, "Rub the date out")
     do("Mom's call", "turn it over")
     expect("All three still happen.", 12)
-    # nobody turns to the window this time: the driver waits, the room says where to look, and then he waves anyway
+    # nobody turns to the window or waves this time: the driver waits, the room says where to look, and then he waves anyway
     expect("Look to the window.", 20)
     expect("A truck stops outside. Somebody waves.", 25)
     expect("Leo waves at the garbage truck. T...Its lamp is on.", 30)

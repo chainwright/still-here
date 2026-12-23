@@ -217,4 +217,15 @@ class RulesTest {
         assertTrue(Rules.dark(h, at(4, 18)))
         assertTrue("a home written down by an older build stays in its evening", Rules.dark(h.copy(eveningOn = null), at(9, 10)))
     }
+
+    @Test
+    fun `the truck comes back on every dark Monday after the first evening`() {
+        fun at(day: Int, hour: Int) = ZonedDateTime.of(2027, 2, day, hour, 0, 0, 0, ZoneId.of("America/Chicago"))
+        val h = evening()
+        assertTrue(Rules.truckIsDue(h, at(8, 18)))
+        assertTrue(Rules.truckIsDue(h, at(15, 21)))
+        assertFalse("still light", Rules.truckIsDue(h, at(8, 12)))
+        assertFalse("a Tuesday", Rules.truckIsDue(h, at(9, 20)))
+        assertFalse("on the first evening it comes when the note is settled", Rules.truckIsDue(h.copy(eveningOn = at(8, 20).toLocalDate()), at(8, 20)))
+    }
 }

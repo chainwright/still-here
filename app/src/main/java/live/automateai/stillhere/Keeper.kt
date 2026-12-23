@@ -56,6 +56,9 @@ class Keeper(context: Context) {
     /** The truck has been and gone. */
     var truckCame by mutableStateOf(false)
 
+    /** It is another Monday evening, and the truck has not been past yet since the room was opened. */
+    var truckDue by mutableStateOf(false)
+
     @Volatile var roomOpen = false
 
     init {
@@ -69,6 +72,7 @@ class Keeper(context: Context) {
         if (home.evening) lights = 2
         truckCame = home.evening && home[Sample.WINDOW]?.mark != Mark.PENCIL
         waved = truckCame
+        truckDue = truckCame && Rules.truckIsDue(home, now)
         Log.i(TAG, "home: kept=${kept != null} evening=${home.evening} own=${home.own.map { it.title }}")
         if (kept == null) write(home)
     }

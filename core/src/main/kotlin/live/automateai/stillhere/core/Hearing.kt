@@ -30,6 +30,8 @@ object Hearing {
     private val CLOCK24 = Regex("\\b([01]?\\d|2[0-3])[:.]([0-5]\\d)\\s*(am|pm|a\\.m\\.|p\\.m\\.)?")
     private val CLOCK12 = Regex("\\b(1[0-2]|[1-9])\\s*(am|pm|a\\.m\\.|p\\.m\\.)")
 
+    private val EVENING = Regex("\\b(evenings?|nights?|tonight|dinner|supper|bedtime|afternoons?)\\b")
+
     fun rhythm(sentence: String): Rhythm {
         val s = sentence.lowercase()
         val days = LinkedHashSet<DayOfWeek>()
@@ -57,10 +59,16 @@ object Hearing {
     }
 
     private fun time(s: String): LocalTime? {
-        CLOCK24.find(s)?.let { m -> return hour(m.groupValues[1].toInt(), m.groupValues[3])?.let { LocalTime.of(it, m.groupValues[2].toInt()) } }
+        CLOCK24.find(s)?.let { m -> return hour(m.groupValues[1].toInt(), m.groupValues[3].ifEmpty { half(s, m) })?.let { LocalTime.of(it, m.groupValues[2].toInt()) } }
         CLOCK12.find(s)?.let { m -> return hour(m.groupValues[1].toInt(), m.groupValues[2])?.let { LocalTime.of(it, 0) } }
         if (Regex("\\b(at )?noon\\b").containsMatchIn(s)) return LocalTime.NOON
         return null
+    }
+
+    /** "7:30" alone: the sentence says which half of the day. "19:50" and "07:30" have said it themselves. */
+    private fun half(s: String, m: MatchResult): String {
+        val h = m.groupValues[1]
+        return if (h.startsWith("0") || h.toInt() !in 1..11) "" else if (EVENING.containsMatchIn(s)) "pm" else ""
     }
 
     private fun hour(h: Int, half: String): Int? =

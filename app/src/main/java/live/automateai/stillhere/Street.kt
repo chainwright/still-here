@@ -1,7 +1,9 @@
 package live.automateai.stillhere
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -12,11 +14,13 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -28,10 +32,12 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -41,12 +47,16 @@ import com.pico.spatial.core.ecs.ObjectAudioComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.resource.AudioResource
 import com.pico.spatial.core.math.Vector3
+import com.pico.spatial.tracking.hand.HandJoint
+import com.pico.spatial.tracking.hand.HandPose
+import com.pico.spatial.tracking.hand.HandTrackingProvider
 import com.pico.spatial.tracking.hmd.HMDPose
 import com.pico.spatial.tracking.hmd.HMDTrackingProvider
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -55,6 +65,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import live.automateai.stillhere.core.Placing
+import live.automateai.stillhere.core.Spot
+import live.automateai.stillhere.core.Waving
 
 /** The curtain of the emulator's bedroom, measured from two places: its middle, its width and its height, in metres. */
 object Curtain {
@@ -67,7 +79,8 @@ object Curtain {
 
 /**
  * What happens outside, once the note by the window has been settled. The garbage truck stops behind the curtain, its
- * lights throw its shadow on the cloth, and the driver waves. He doesn't begin before somebody is looking.
+ * lights throw its shadow on the cloth, and the driver waves. He gives the person about twenty seconds to look. If they wave
+ * back, he sees it.
  */
 class Street(private val context: Context) {
     val truck = voice()
@@ -83,15 +96,35 @@ class Street(private val context: Context) {
     var standing by mutableStateOf(false)
         private set
 
+    /** The person has waved back. */
+    var answered by mutableStateOf(false)
+        private set
+    private var handUp by mutableStateOf(false)
+
+    /** A mouse or a pinch is holding the curtain. */
+    @Volatile var pressed = false
+
+    /** His lights dip once for whoever waved. */
+    val beam = Animatable(1f)
+
+    /** An open hand held up, a press on the lit curtain, or "wave back" by name. */
+    fun greet(up: Boolean = true) {
+        handUp = up && standing
+        if (handUp) answered = true
+    }
+
     fun addTo(world: Entity) {
         world.addChild(truck)
         world.addChild(horn)
         horn.moveTo(REST)
     }
 
-    suspend fun pass(world: Entity?, lookOver: (Boolean) -> Unit, waved: () -> Unit) {
+    suspend fun pass(world: Entity?, lookOver: (Boolean) -> Unit, waved: () -> Unit) = coroutineScope {
+        val hands = launch { watchHands() }
         try {
+            answered = false
             val (comes, honks, goes) = withContext(Dispatchers.IO) { listOf("truck_comes", "two_honks", "truck_goes").map(::load) }
+            val honk = withContext(Dispatchers.IO) { load("one_honk") }
             val engine = truck.playAudio(comes)
             coroutineScope {
                 launch { light.animateTo(1f, tween(4_200)) }
@@ -109,14 +142,16 @@ class Street(private val context: Context) {
                 launch { raised.animateTo(1f, tween(480)) }
                 launch {
                     delay(250)
-                    for (i in 0 until 9) { // long enough to be waved back to
-                        if (i == 1) waved()
-                        lean.animateTo(if (i % 2 == 0) 17f else -15f, tween(400))
-                    }
-                    lean.animateTo(0f, tween(260))
+                    wave(honk, waved)
                 }
             }
             raised.animateTo(0f, tween(420))
+            // the hand came up only as his went down: he has seen it all the same
+            if (!answered && withTimeoutOrNull(1_600) { snapshotFlow { answered }.first { it } } != null) {
+                raised.animateTo(1f, tween(380))
+                wave(honk, waved)
+                raised.animateTo(0f, tween(420))
+            }
             delay(900)
             standing = false
             engine?.fade(0f, 1_500)
@@ -132,8 +167,57 @@ class Street(private val context: Context) {
             Log.e(TAG, "street", e) // a silent street is not a reason to stop the evening
             waved()
         } finally {
+            hands.cancel()
             standing = false
+            handUp = false
             truck.stopAllAudio()
+        }
+    }
+
+    /** He waves for a while. If somebody waves back he stops short, honks once, and goes on wider for as long as the hand is up. */
+    private suspend fun wave(honk: AudioResource, waved: () -> Unit) {
+        var i = 0
+        var seen = false
+        var until = 9 // long enough to be waved back to
+        while (i < until || seen && handUp && i < LONGEST) {
+            if (i == 1) waved()
+            if (answered && !seen) {
+                seen = true
+                lean.animateTo(0f, tween(180))
+                delay(320)
+                horn.playAudio(honk)
+                beam.animateTo(0.3f, tween(130))
+                beam.animateTo(1f, tween(260))
+                until = i + 6
+            }
+            val far = if (seen) 27f else 17f
+            lean.animateTo(if (i % 2 == 0) far else 2f - far, tween(if (seen) 360 else 400))
+            i++
+        }
+        lean.animateTo(0f, tween(260))
+    }
+
+    /** Runs only while the truck is there. Without the permission, or without hands, nothing comes of it and nobody is told. */
+    private suspend fun watchHands() {
+        if (context.checkSelfPermission(HANDS) != PackageManager.PERMISSION_GRANTED) return
+        val hands = HandTrackingProvider()
+        val head = HMDTrackingProvider()
+        try {
+            Log.i(TAG, "street: hands ${hands.supportState} ${hands.start()} ${head.start()}")
+            var since = 0L
+            hands.dataFlow.collect { d ->
+                val eyes = head.latestData?.hmdPose?.position?.y ?: Placing.EYE
+                val up = isUp(d.right, eyes) || isUp(d.left, eyes)
+                val now = SystemClock.uptimeMillis()
+                if (!up) since = 0L else if (since == 0L) since = now
+                if (up && now - since > 200) greet() else if (!up && handUp && !pressed) greet(up = false)
+            }
+        } catch (e: RuntimeException) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "street: no hands", e)
+        } finally {
+            runCatching { hands.stop() }
+            runCatching { head.stop() }
         }
     }
 
@@ -171,7 +255,15 @@ class Street(private val context: Context) {
         const val REST = 0.05f
         const val OUT_LEFT = -1.9f
         private const val PATIENCE_MS = 16_000L
+        private const val LONGEST = 24
     }
+}
+
+const val HANDS = "com.picovr.permission.HAND_TRACKING"
+
+private fun isUp(hand: HandPose?, eyes: Float): Boolean {
+    fun at(i: HandJoint.Index) = hand?.joint(i)?.position?.let { Spot(it.x, it.y, it.z) }
+    return Waving.up(at(HandJoint.Index.WRIST) ?: return false, at(HandJoint.Index.MIDDLE_TIP) ?: return false, at(HandJoint.Index.THUMB_TIP) ?: return false, at(HandJoint.Index.INDEX_TIP) ?: return false, eyes)
 }
 
 private fun voice() =
@@ -220,11 +312,24 @@ fun CurtainLight(street: Street) {
     val truck = ImageBitmap.imageResource(R.drawable.street_truck)
     val arm = ImageBitmap.imageResource(R.drawable.street_arm)
     val idle by rememberInfiniteTransition(label = "idle").animateFloat(-1f, 1f, infiniteRepeatable(tween(70), RepeatMode.Reverse), label = "idle")
-    val spoken = if (street.standing) Modifier.semantics { contentDescription = "A truck stops outside. Somebody waves."; liveRegion = LiveRegionMode.Polite } else Modifier
+    val spoken = if (street.standing) 
+        Modifier.semantics {
+            contentDescription = if (street.answered) "The driver has seen you. He waves again." else "A truck stops outside. Somebody waves."
+            liveRegion = LiveRegionMode.Polite
+            onClick("wave back") { street.greet(); true }
+        }.pointerInput(Unit) {
+            detectTapGestures(onPress = {
+                street.pressed = true
+                street.greet()
+                tryAwaitRelease()
+                street.pressed = false
+                street.greet(up = false)
+            })
+        } else Modifier
     Canvas(Modifier.size((Curtain.PX.width / 2).dp, (Curtain.PX.height / 2).dp).then(spoken).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         val w = size.width
         val h = size.height
-        drawImage(cloth, dstSize = IntSize(w.toInt(), h.toInt()), alpha = 0.84f)
+        drawImage(cloth, dstSize = IntSize(w.toInt(), h.toInt()), alpha = 0.84f * street.beam.value)
         // the light comes round from the right, and leaves to the left
         val on = street.light.value
         val going = street.front.value < Street.REST - 0.01f

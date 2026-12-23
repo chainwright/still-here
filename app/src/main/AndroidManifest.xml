@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No permissions: no network, no microphone, no camera. Everything stays on the headset. -->
+    <!-- One permission, and only to see an open hand held up while the truck is outside. No network, no microphone, no camera. -->
+    <uses-permission android:name="com.picovr.permission.HAND_TRACKING" />
 
     <application
         android:name=".StillHereApp"

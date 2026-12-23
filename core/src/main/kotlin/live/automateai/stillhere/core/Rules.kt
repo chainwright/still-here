@@ -1,5 +1,6 @@
 package live.automateai.stillhere.core
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
@@ -74,6 +75,10 @@ object Rules {
     /** Whether the room is dark now. The first evening comes when the notes have been read; every later one at six. */
     fun dark(home: Home, now: ZonedDateTime): Boolean =
         home.evening && (home.eveningOn == null || now.toLocalDate() == home.eveningOn || now.hour >= DUSK_HOUR || now.hour < DAWN_HOUR)
+
+    /** The truck comes every Monday, not only on the first evening: once more whenever the room is opened on a dark Monday. */
+    fun truckIsDue(home: Home, now: ZonedDateTime): Boolean =
+        now.dayOfWeek == DayOfWeek.MONDAY && now.hour >= DUSK_HOUR && dark(home, now) && now.toLocalDate() != home.eveningOn
 
     /** What the dark room says before the lamps: how many of the three are over. Rubbing the window's date out can leave none; Mom's blank back can't be dated, so never all three. */
     fun darkLine(home: Home): String = when (home.samples.count { !it.alive }) {

@@ -9,6 +9,6 @@ app/src/main/res/font/caveat_bold.ttf   Caveat, Copyright 2014 The Caveat Projec
 app/src/main/assets/sounds/truck_comes.mp3, truck_goes.mp3
                                         cut from "Truck maneuvering and unloading" by Joseph Sardin, CC0 1.0,
                                         https://bigsoundbank.com/truck-maneuvering-and-unloading-s1449.html
-app/src/main/assets/sounds/two_honks.mp3
+app/src/main/assets/sounds/two_honks.mp3, one_honk.mp3
                                         cut from "Bus horns" by Joseph Sardin and Axeline T., CC0 1.0,
                                         https://bigsoundbank.com/bus-horns-s3593.html
