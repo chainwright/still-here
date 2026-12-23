@@ -57,10 +57,10 @@ import live.automateai.stillhere.core.Placing
 
 /** The curtain of the emulator's bedroom, measured from two places: its middle, its width and its height, in metres. */
 object Curtain {
-    val AT = Vector3(-5.5f, Placing.EYE + 0.61f, -3.16f)
+    val AT = Vector3(-5.5f, Placing.EYE + 0.61f, -3.12f)
 
     /** The light on it is drawn a little larger than the cloth, because it fades towards its edges. */
-    const val M_WIDE = 2.92f
+    const val M_WIDE = 3.0f
     val PX = IntSize(1350, 1286)
 }
 
@@ -167,7 +167,7 @@ class Street(private val context: Context) {
 
     companion object {
         const val OUT_RIGHT = 1.04f
-        const val REST = 0.14f
+        const val REST = 0.05f
         const val OUT_LEFT = -1.9f
         private const val PATIENCE_MS = 16_000L
     }
@@ -204,7 +204,7 @@ private fun HMDPose.sees(p: Vector3): Boolean {
 }
 
 /** The vector (vx, vy, vz) turned by the quaternion (x, y, z, w). */
-private fun turn(x: Float, y: Float, z: Float, w: Float, vx: Float, vy: Float, vz: Float): FloatArray {
+internal fun turn(x: Float, y: Float, z: Float, w: Float, vx: Float, vy: Float, vz: Float): FloatArray {
     val tx = 2 * (y * vz - z * vy)
     val ty = 2 * (z * vx - x * vz)
     val tz = 2 * (x * vy - y * vx)

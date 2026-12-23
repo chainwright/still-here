@@ -15,6 +15,8 @@ import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.tracking.hand.HandTrackingProvider
+import com.pico.spatial.tracking.hmd.HMDPose
+import com.pico.spatial.tracking.hmd.HMDTrackingProvider
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,11 +64,17 @@ class Rig(private val keeper: Keeper) {
     fun furnish(context: Context, world: Entity) {
         val hand = DrawnHand(world) { keeper.dark }
         scope.launch {
+            val head = HMDTrackingProvider()
+            head.start()
+            var pose: HMDPose? = null
+            launch { head.dataFlow.collectLatest { pose = it.hmdPose } }
             val hands = HandTrackingProvider()
             Log.i(TAG, "film: hand ${hands.supportState} ${hands.start()}")
             // When tracking ends the last joints stay in the flow, so a hand that has gone quiet is taken away.
             hands.dataFlow.collectLatest { d ->
-                hand.follow(d.right?.handJoints?.associate { it.index.ordinal to it.position })
+                // PICO CLI moves the camera, but the emulator goes on reporting the hand as if the head were still at the start.
+                val h = pose
+                hand.follow(d.right?.handJoints?.associate { it.index.ordinal to if (h == null) it.position else h.carry(it.position) })
                 delay(350)
                 hand.follow(null)
             }
@@ -77,6 +85,11 @@ class Rig(private val keeper: Keeper) {
         const val RESET = "live.automateai.stillhere.film.RESET"
         const val HANG = "live.automateai.stillhere.film.HANG"
     }
+}
+
+private fun HMDPose.carry(p: Vector3): Vector3 {
+    val r = turn(rotation.x, rotation.y, rotation.z, rotation.w, p.x, p.y - position.y, p.z)
+    return Vector3(position.x + r[0], position.y + r[1], position.z + r[2])
 }
 
 /** A hand and a blue sleeve, put together from the 26 tracked joints: a ball in every joint, a rod on every bone. */

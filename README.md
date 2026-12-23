@@ -40,7 +40,7 @@ To begin again from the first morning: `adb shell pm clear live.automateai.still
 Every note can be read and used by name, through Android's accessibility tree. For example: "The last time Leo ran to wave: Dec 7,
 maybe. It is only pencil." with *turn it back*, *Rub the date out* and *Make it ink, for good*. With the app in a running
 emulator and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) installed, this walks through all of it and checks every
-answer, in about two and a half minutes. It clears the app's data first.
+answer, in about three minutes. It clears the app's data first.
 
 ```
 python3 tools/walk.py

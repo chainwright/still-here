@@ -14,7 +14,7 @@ f=.40+.60*f/f.max()
 y=np.linspace(0,1,H)[:,None]
 fold=np.stack([np.interp(x+.012*np.sin(3*t+1)*t,x,f) for t in y[:,0]])
 ss=lambda u:np.clip(u,0,1)**2*(3-2*np.clip(u,0,1))
-edge=ss(x/.05)*ss((1-x)/.05)*ss(y/.10)*ss((1-y)/.07)
+edge=ss(x/.03)*ss((1-x)/.05)*ss(y/.10)*ss((1-y)/.07)
 pool=.62+.38*np.exp(-(((x-.45)/.55)**2+((y-.62)/.6)**2))
 a=fold*edge*pool
 weave=1+.035*np.sign(np.sin(x*W*np.pi/2))*np.sign(np.sin(y*H*np.pi/2)); a=np.clip(a*weave,0,1)

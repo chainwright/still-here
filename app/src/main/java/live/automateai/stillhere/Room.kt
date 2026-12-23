@@ -49,7 +49,7 @@ private fun spot(v: Vector3) = Spot(v.x, v.y, v.z)
 /** The sample home is laid out for the emulator's bedroom: window on the left, bed ahead, shelves on the right. */
 private val SAMPLE_SPOTS =
     mapOf(
-        Sample.WINDOW to spot(at(-46.5f, 0f, 2.25f)), // by the curtain, and out of sight from where the person starts
+        Sample.WINDOW to spot(at(-46f, 0f, 4.2f)), // at the edge of the curtain, and out of sight from where the person starts
         Sample.BED to spot(at(0f, -12f, 2.9f)),
         Sample.SHELF to spot(at(25f, 1f, 2.5f)),
     )
@@ -57,10 +57,10 @@ private val SAMPLE_SPOTS =
 private val OWN_IDS = (0 until Rules.MAX_OWN).map { "own$it" }
 private val NOTE_IDS = SAMPLE_SPOTS.keys.toList() + OWN_IDS
 
-// Depths, nearest first: notes 2.3 to 2.9 m, the words, the clickable air behind every note, the glow, the dusk.
-private const val AIR_AT = 3f
-private const val AIR_SCALE = 11f
-private const val GLOW_AT = 3.35f
+// Depths, nearest first: notes 2.3 to 2.9 m (the one by the window 4.2), the words, the clickable air behind every note, the glow, the dusk.
+private const val AIR_AT = 3.6f
+private const val AIR_SCALE = 13.2f
+private const val GLOW_AT = 3.9f
 
 /** Behind the curtain, so the light on the cloth lies over the dark. */
 private const val DUSK_AT = 6f
@@ -94,6 +94,9 @@ private const val HALF_H = 0.28f
 /** Where the room speaks: no note goes over the words. */
 private val WORDS = Placing.Taken(0f, 0.344f, 0.3f, 0.075f)
 private const val NOTE_SCALE = 2.4f
+
+/** The note by the window hangs farther away than the others, and is a larger sheet. */
+private fun sheet(id: String) = if (id == Sample.WINDOW) 1.6f else 1f
 
 /**
  * One pixel of a panel at scale 1, in metres. The SDK reports empty bounds for panels, so this is measured in the
@@ -130,7 +133,7 @@ class Body(val id: String) {
         shade?.enable(s != null)
         thread?.enable(s != null)
         if (s == null) return
-        val scale = NOTE_SCALE
+        val scale = NOTE_SCALE * sheet(id)
         // The paper really turns in the room. Past edge-on the other side is drawn, so its writing is never mirrored.
         val t = if (backShows) turn.value - 180f else turn.value
         e.components[TransformComponent::class.java]?.apply {
@@ -148,7 +151,7 @@ class Body(val id: String) {
             // A turning sheet swings half its width backwards, and one panel cuts another where they cross. So the
             // shadow steps back along the line of sight, and grows by as much: to the eye it stays where it was.
             val swing = abs(sin(Math.toRadians((t + sway).toDouble()))).toFloat()
-            val k = 1.02f + (HALF_W + 0.04f) * swing / Placing.distance(s)
+            val k = 1.02f + (HALF_W + 0.04f) * sheet(id) * swing / Placing.distance(s)
             setPosition(Vector3(s.x * k + 0.018f, Placing.EYE + (s.y - Placing.EYE) * k - 0.022f, s.z * k))
             setScaleVector(Vector3(scale * k * abs(cos(Math.toRadians((t + sway).toDouble()))).toFloat().coerceAtLeast(0.06f), scale * k, scale))
             setEulerAngles(EulerAngles(lean, Placing.yaw(s), roll))
@@ -271,7 +274,7 @@ fun Room(keeper: Keeper) {
             val n = home[id]
             val s = n?.spot ?: SAMPLE_SPOTS[id]
             e.enable(keeper.dark && n != null && keeper.shines(n) && s != null)
-            if (s != null) placeBehind(e, s)
+            if (s != null) placeBehind(e, s, sheet(id))
         }
     }
     val air = remember { ArrayList<Entity>() }
@@ -328,7 +331,7 @@ fun Room(keeper: Keeper) {
             for ((side, facing) in AIR) AttachmentPanel("air_$side", AIR_PX, CENTER) {
                 Air(open, side) { p ->
                     val clicked = Placing.within(Placing.onWall(p.x, p.y, AIR_PX.width, AIR_PX.height, M_PER_PX * AIR_SCALE, AIR_AT, facing))
-                    val hung = keeper.home.notes.mapNotNull { it.spot ?: SAMPLE_SPOTS[it.id] }.map { Placing.taken(it, HALF_W, HALF_H) }
+                    val hung = keeper.home.notes.mapNotNull { n -> (n.spot ?: SAMPLE_SPOTS[n.id])?.let { Placing.taken(it, HALF_W * sheet(n.id), HALF_H * sheet(n.id)) } }
                     keeper.draft = Placing.free(clicked, HALF_W, HALF_H, hung + WORDS)
                 }
             }
@@ -348,9 +351,9 @@ fun Room(keeper: Keeper) {
 /** The point on the same line of sight where the depth is [z]. */
 private fun Spot.towards(z: Float): Spot = (z / this.z).let { Spot(x * it, Placing.EYE + (y - Placing.EYE) * it, z) }
 
-private fun placeBehind(e: Entity, s: Spot) {
-    val k = GLOW_AT / Placing.distance(s)
-    val scale = 2.6f * k
+private fun placeBehind(e: Entity, s: Spot, sheet: Float) {
+    val k = (GLOW_AT / Placing.distance(s)).coerceAtLeast(1.2f)
+    val scale = 2.6f * k * sheet
     e.components[TransformComponent::class.java]?.apply {
         setPosition(Vector3(s.x * k, Placing.EYE + (s.y - Placing.EYE) * k, s.z * k))
         setScaleVector(Vector3(scale, scale, scale))

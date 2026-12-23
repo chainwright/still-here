@@ -1,0 +1,49 @@
+The story: one of the three is over
+  ok    Leo waves at the garbage truck. Every Monday, from this window.
+> Mom's call: turn it over
+  ok    The last time Mom called: nothing is written.
+> One more chapter: turn it over
+  ok    The last time Leo asked for one more: Dec 12, maybe. It is only pencil.
+> Leo asked for one more: Rub the date out
+  ok    One of the three has already happened for the last time.
+  ok    One more chapter. Tonight, 8:00 pm. Its lamp is on.
+  ok    Mom's call. This Sunday, 7:50 pm. Its lamp is on.
+  ok    Leo waves at the garbage truck. Every Monday, from this window. It is dark.
+> the head: turn left 45 degrees
+> Leo waves: turn it over
+  ok    The last time Leo ran to wave: Dec 7, maybe. It is only pencil. It is dark.
+> Leo ran to wave: Make it ink, for good
+  ok    The last time Leo ran to wave: Dec 7, in ink. He's seven now. It is dark.
+  ok    A truck stops outside. Somebody waves.
+  ok    The last time Leo ran to wave: Dec 7, in ink. He's seven now. The truck still comes. It is dark.
+> the head: back to the bed
+  ok    An empty place in the room
+> An empty place: hang a note of your own here
+  ok    One thing that still happens here Write it here
+> One thing that still happens here: Coffee with Dad
+> Thursday: click
+> Hang it: click
+  ok    The last time: Coffee with Dad. Nothing is written. Its lamp is on.
+  ok    Coffee with Dad. Tomorrow. Its lamp is on.
+The app is closed and opened again
+  ok    Coffee with Dad. Tomorrow. Its lamp is on.
+  ok    The last time Leo ran to wave: Dec 7, in ink. He's seven now. The truck still comes. It is dark.
+> Coffee with Dad: turn it over
+> Coffee with Dad: Write today in pencil
+  ok    The last time: Coffee with Dad. Dec 23, maybe. It is only pencil. It is dark.
+> Coffee with Dad: Rub the date out
+  ok    The last time: Coffee with Dad. Nothing is written. Its lamp is on.
+> Coffee with Dad: Take it down
+  ok    no longer: Coffee with Dad
+Another day: every date is rubbed out
+  ok    Leo waves at the garbage truck. Every Monday, from this window.
+> Leo waves: turn it over
+> Leo ran to wave: Rub the date out
+> One more chapter: turn it over
+> Leo asked for one more: Rub the date out
+> Mom's call: turn it over
+  ok    All three still happen.
+  ok    Look to the window.
+  ok    A truck stops outside. Somebody waves.
+  ok    Leo waves at the garbage truck. This Monday. Its lamp is on.
+0 failed, 181 s
