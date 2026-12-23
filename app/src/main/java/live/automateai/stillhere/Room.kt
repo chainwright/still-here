@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pico.spatial.core.ecs.AttachmentPanelComponent.Alignment.CENTER
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.TransformComponent
@@ -186,8 +189,20 @@ fun Room(keeper: Keeper) {
     val anchor = remember { Anchor(context.applicationContext) }
     val finder = remember { Finder(context.applicationContext) }
 
+    // Leaving by the Home button only puts the room away. It has to be known as closed, or the door would not open it again.
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val watch = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_START) keeper.open()
+            if (e == Lifecycle.Event.ON_STOP) {
+                keeper.roomOpen = false
+                street.truck.stopAllAudio()
+            }
+        }
+        owner.lifecycle.addObserver(watch)
+        onDispose { owner.lifecycle.removeObserver(watch) }
+    }
     DisposableEffect(Unit) {
-        keeper.roomOpen = true
         rig.start(context)
         onDispose {
             rig.stop(context)
@@ -195,6 +210,7 @@ fun Room(keeper: Keeper) {
             keeper.roomOpen = false
             keeper.draft = null
             keeper.leaving = false
+            keeper.wall = null // nothing said to a room that was left
         }
     }
     LaunchedEffect(Unit) {

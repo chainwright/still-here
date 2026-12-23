@@ -68,6 +68,13 @@ class Keeper(context: Context) {
 
     @Volatile var roomOpen = false
 
+    /** The room opens, perhaps days after the app was started: the headset may have kept it in memory since then. */
+    fun open() {
+        roomOpen = true
+        now = ZonedDateTime.now()
+        truckDue = truckCame && Rules.truckIsDue(home, now)
+    }
+
     init {
         val text = runCatching { disk.readFully().toString(Charsets.UTF_8) }.getOrNull()
         val kept = text?.let(Paper::read)
@@ -79,7 +86,6 @@ class Keeper(context: Context) {
         if (home.evening) lights = 2
         truckCame = home.evening && home[Sample.WINDOW]?.mark != Mark.PENCIL
         waved = truckCame
-        truckDue = truckCame && Rules.truckIsDue(home, now)
         Log.i(TAG, "home: kept=${kept != null} evening=${home.evening} own=${home.own.map { it.title }}")
         if (kept == null) write(home)
     }
