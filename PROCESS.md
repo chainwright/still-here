@@ -28,7 +28,7 @@ In one round a second agent got the recording and the README, but not the code. 
 | Turning your head showed the edge of the dark | The dark was in front of you. It is all round you now | `a58b134` |
 | "Hold to make it ink", and nobody ever did | Leo's date was already ink. Now it stays pencil until a hand holds it | `9ecb80c` |
 
-The first row is in the film, at 0:41. That agent, which never saw the code, wrote: "The notes do not turn.
+The first row is in the film, at 0:42. That agent, which never saw the code, wrote: "The notes do not turn.
 […] the words change between two neighbouring frames while the paper keeps its width to within a few pixels."
 More of what it wrote, and what came of it: [evidence/second_agent.md](evidence/second_agent.md).
 
