@@ -204,8 +204,7 @@ fun Room(keeper: Keeper) {
     LaunchedEffect(home.evening) {
         if (home.evening && keeper.lights < 2) {
             delay(2_800)
-            val over = home.samples.count { !it.alive }
-            keeper.wall = if (over > 1) "Two of these have already\nhappened for the last time." else "One of these has already\nhappened for the last time."
+            keeper.wall = Rules.darkLine(home)
             delay(3_800)
             keeper.lights = 1
             delay(2_800) // Mom's lamp comes last: long enough to fear it will not

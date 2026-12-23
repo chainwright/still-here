@@ -32,7 +32,7 @@ class Anchor(context: Context) {
             val id = kept.getString(ID, null)
             val lost = id != null && restore(UUID.fromString(id), world)
             world.show()
-            // A headset that was restarted may have forgotten the pin. The notes are where they were hung, so pin them again.
+            // A headset that was restarted may have forgotten the pin. The notes then hang around the person, and are pinned there.
             if (id == null || lost) pin()
         } catch (e: CancellationException) {
             throw e

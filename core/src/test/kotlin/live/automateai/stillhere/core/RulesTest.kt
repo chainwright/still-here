@@ -117,6 +117,18 @@ class RulesTest {
     }
 
     @Test
+    fun `the dark room counts what is over`() {
+        val rubbed = Rules.rub(walked(), W, 1f)
+        assertTrue(Rules.evening(rubbed).evening)
+        assertTrue("nothing over", Rules.darkLine(rubbed).startsWith("All three of these"))
+        assertTrue("the window", Rules.darkLine(walked()).startsWith("One of these"))
+        var h = Rules.turn(Rules.turn(Rules.turn(day, W), B), S)
+        h = Rules.hold(h, B, 2000, today)
+        assertTrue("the window and the bed", Rules.darkLine(h).startsWith("Two of these"))
+        assertSame("a blank sample cannot be dated", h[S]!!.mark, Rules.hold(h, S, 2000, today)[S]!!.mark)
+    }
+
+    @Test
     fun `any order of the three notes leads to evening`() {
         for (order in listOf(listOf(W, B, S), listOf(W, S, B), listOf(B, W, S), listOf(B, S, W), listOf(S, W, B), listOf(S, B, W))) {
             var h = day

@@ -9,11 +9,11 @@ note never turned. Only looking can.
 ## The loop
 
 1. Change the code, run the tests, build the app.
-2. Start it in the emulator and use it like a stranger: mouse, keyboard, tracked hand.
+2. Start it in the emulator and use it like a stranger: mouse, keyboard, scripted hand.
 3. Record that, cut the recording into frames, look at them.
 4. Fix what the frames show. Then record it again, because a fix nobody has seen is a guess.
 
-For some rounds a second agent got only the recording and the judge's instructions, without the code. It had no reason to be kind.
+In one round a second agent got the recording and the README, but not the code. It had no reason to be kind.
 
 ## What the recordings and screenshots caught
 
@@ -28,7 +28,7 @@ For some rounds a second agent got only the recording and the judge's instructio
 | Turning your head showed the edge of the dark | The dark was in front of you. It is all round you now | `a58b134` |
 | "Hold to make it ink", and nobody ever did | Leo's date was already ink. Now it stays pencil until a hand holds it | `9ecb80c` |
 
-The first row is in the film as take 1 and take 2. The agent that saw only the recording wrote: "The notes do not turn.
+The first row is in the film, at 0:31. That agent, which never saw the code, wrote: "The notes do not turn.
 […] the words change between two neighbouring frames while the paper keeps its width to within a few pixels."
 
 ## What stayed with me

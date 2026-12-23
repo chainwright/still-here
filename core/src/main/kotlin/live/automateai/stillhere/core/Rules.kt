@@ -2,7 +2,7 @@ package live.automateai.stillhere.core
 
 import java.time.LocalDate
 
-/** The only ways a note can change. The app never decides a last time; every change here is a person's hand. */
+/** The only ways a note can change. Nothing turns to ink without a person's hand. */
 object Rules {
     /** How much of the pencil has to come off before the rest goes with it. */
     const val RUBBED_ENOUGH = 0.6f
@@ -67,6 +67,13 @@ object Rules {
     fun evening(home: Home): Home =
         if (!dayIsOver(home)) home
         else home.copy(evening = true, notes = home.notes.map { if (it.alive) it.copy(turned = false) else it })
+
+    /** What the dark room says before the lamps: how many of the three are over. Rubbing the window's date out can leave none; Mom's blank back can't be dated, so never all three. */
+    fun darkLine(home: Home): String = when (home.samples.count { !it.alive }) {
+        0 -> "All three of these\nstill happen."
+        1 -> "One of these has already\nhappened for the last time."
+        else -> "Two of these have already\nhappened for the last time."
+    }
 
     /** The one line of help, or null when the room needs no words. */
     fun hint(home: Home): Hint? {
