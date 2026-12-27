@@ -1,6 +1,6 @@
 # How the agent built this
 
-I didn't type the code. I said what I wanted and what felt wrong. An AI coding agent, Claude Code, wrote the first prototypes with
+I built it together with an AI coding agent, Claude Code. I said what I wanted, and when something felt wrong I sent it back. The agent wrote the first prototypes with
 Claude Opus 5.5 and this app with Opus 5.6, ran the app in the PICO emulator, recorded it, looked at the frames and went back to the code.
 
 Tests cover the rules: what a note may become, when its next time is, how a sentence is read. They can't tell you that a
@@ -75,5 +75,5 @@ All the pictures here are taken from recordings and captures of the emulator, cr
 
 ## What stayed with me
 
-The choosing. The agent proposed ideas, scenes and lines, and I turned most of them down. This is one I kept.
+The choosing. The agent proposed ideas, scenes and lines, and I decided what stayed. This is one I kept.
 
