@@ -17,7 +17,7 @@ The second critic, under "The one you can't see":
 
 > **Weakest part:** the central scene is flat. Three cards and one line of text fit in one screenshot, so finding the dark note takes no finding.
 
-The note by the window now hangs by the window, out of sight from where you start, and the truck stops behind that curtain: `3c1bb48`.
+The note by the window now hangs by the window, out of sight from where you start, and the truck stops behind that curtain: `4781b37`.
 
 ## Second round
 
@@ -28,7 +28,7 @@ The first critic, under "The one product change: he sees you wave":
 > - **With a mouse:** press and hold on the curtain is the raised hand.
 > - **By name:** the curtain offers "Wave back", so PICO CLI and a screen reader can do it, and `walk.py` can check it.
 
-He sees it now, all three ways: `5fa4f3e`.
+He sees it now, all three ways: `aebd84f`.
 
 The second critic, on our sentence "He waits until you look":
 
@@ -41,7 +41,7 @@ The second critic, imagining a stronger app than ours:
 > The strongest twin finds your real window by plane detection and plays the truck there, in any room.
 
 And in its case against us: "the sample home fits one virtual room". Now ours finds the curtain in the emulator's bedroom and in its
-living room: `3d4106f`.
+living room: `46a35a9`.
 
 ## What we left as it was
 

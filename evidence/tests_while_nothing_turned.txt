@@ -1,4 +1,4 @@
-$ git checkout fd88181~1     # the build whose notes did not turn
+$ git checkout c667a21~1     # the build whose notes did not turn
 $ ./gradlew :core:test
 BUILD SUCCESSFUL
 39 tests, 0 failed

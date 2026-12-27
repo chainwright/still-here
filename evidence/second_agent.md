@@ -7,7 +7,7 @@ code. `f_011` means second 11 of the recording. These are excerpts, word for wor
 
 > - **The notes do not turn.** In the dense cuts at 6 s, 14 s, 20 s and 23.8 s the words change between two neighbouring frames while the paper keeps its width to within a few pixels. Only the shadow moves. There are two explanations: the paper never rotates, or it rotates and the emulator shows it only as a shadow change. The code, or one capture from the side, would tell them apart. The juror sees a text swap either way.
 
-It was the first explanation. The angles went out in radians and the SDK reads degrees: `fd88181`.
+It was the first explanation. The angles went out in radians and the SDK reads degrees: `c667a21`.
 
 ## About depth
 
