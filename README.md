@@ -13,7 +13,7 @@ Then you hang one of your own, ahead of you or to either side. The first one tur
 The next morning the room is light again, and at six the lamps come back.
 
 A native app for PICO OS 6, written in Kotlin with the PICO Spatial SDK 6.3.4. It asks for two permissions: your
-hands, so that the driver can see you wave, and the shape of the room, so that the notes find the window and the bed. It works without them. It uses no network. Everything you write stays in the app's own folder.
+hands, so that the driver can see you wave, and the shape of the room, so that the notes find the window and the bed. It works without them. It uses no network. What you write is saved on the device and sent nowhere.
 
 ## Try it in the PICO emulator, with a mouse
 
@@ -36,7 +36,7 @@ The app asks two things, once: your hands, so that the driver can see you wave, 
 6. Turn back to the bed. When the room asks, click an empty place, click the line on the new note, and wait until it says "Sunday pancakes".
 7. Type something that still happens in your home, click **Hang it**, and take your hand off the mouse.
 8. Your note lights, turns over by itself and turns back. The day is read from your words; the ones it heard were circled, and a
-   click puts them right. A small button beside the line opens the headset's own keyboard.
+   click puts them right.
 9. Leave the app by the emulator's Home button and **Confirm**, and open it again. Your note is where you put it. Turn it over: hold the empty line and today's date is
    written there in pencil. Or take the note down.
 

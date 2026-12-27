@@ -40,8 +40,8 @@ The second critic, imagining a stronger app than ours:
 
 > The strongest twin finds your real window by plane detection and plays the truck there, in any room.
 
-And in its case against us: "the sample home fits one virtual room". Now ours finds the curtain in the emulator's bedroom, its living
-room and its museum: `3d4106f`.
+And in its case against us: "the sample home fits one virtual room". Now ours finds the curtain in the emulator's bedroom and in its
+living room: `3d4106f`.
 
 ## What we left as it was
 
