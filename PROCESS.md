@@ -34,7 +34,7 @@ In one round a second agent got the recording and the README, but not the code. 
 | "Hold to make it ink", and nobody ever did | Leo's date was already ink. Now it stays pencil until a hand holds it | `89c4d9c` |
 | Left by the Home button and opened again, the app showed an empty room | The scripts closed it by killing it. The Home button only puts the room away, and the app went on thinking it was open | `f10df1a` |
 
-The first row is in the film, at 0:42. That agent, which never saw the code, wrote: "The notes do not turn.
+The first row is in the film, at 0:48. That agent, which never saw the code, wrote: "The notes do not turn.
 […] the words change between two neighbouring frames while the paper keeps its width to within a few pixels."
 More of what it wrote, and what came of it: [evidence/second_agent.md](evidence/second_agent.md).
 
